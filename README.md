@@ -103,4 +103,4 @@ where id = 'b';
 1. In your Vercel project, open **Settings → Domains**.
 2. Enter your domain (e.g., `fitness.yourdomain.com`) and click **Add**.
 3. Follow the DNS instructions shown by Vercel (typically a `CNAME` record pointing to `cname.vercel-dns.com` or an `A` record for an apex domain).
-4. Once DNS propagates, Vercel automatically provisions HTTPS certificates, and `metadataBase` in `app/layout.tsx` resolves Open Graph URLs automatically.
+4. Once DNS propagates, Vercel automatically provisions HTTPS certificates. Set `NEXT_PUBLIC_SITE_URL` to your custom domain so `metadataBase` in `app/layout.tsx` resolves Open Graph URLs correctly (it defaults to `https://zoroxgojo.vercel.app`).
