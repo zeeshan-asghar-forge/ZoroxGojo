@@ -2,31 +2,31 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'ZoroxGojo — Two-Person Fitness Arena',
+    name: 'ZoroxGojo',
     short_name: 'ZoroxGojo',
     description:
       'Daily fitness tracking and weekly head-to-head competition between two friends.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#07080b',
-    theme_color: '#07080b',
+    background_color: '#000000',
+    theme_color: '#000000',
     icons: [
       {
-        src: '/icons/icon-192.svg',
+        src: '/icons/icon-192.png',
         sizes: '192x192',
-        type: 'image/svg+xml',
+        type: 'image/png',
         purpose: 'any',
       },
       {
-        src: '/icons/icon-512.svg',
+        src: '/icons/icon-512.png',
         sizes: '512x512',
-        type: 'image/svg+xml',
+        type: 'image/png',
         purpose: 'any',
       },
       {
-        src: '/icons/icon-maskable.svg',
+        src: '/icons/icon-maskable.png',
         sizes: '512x512',
-        type: 'image/svg+xml',
+        type: 'image/png',
         purpose: 'maskable',
       },
     ],

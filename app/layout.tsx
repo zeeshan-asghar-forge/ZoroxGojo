@@ -20,8 +20,8 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
   colorScheme: 'dark light',
   themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#07080b' },
-    { media: '(prefers-color-scheme: light)', color: '#f4f6fa' },
+    { media: '(prefers-color-scheme: dark)', color: '#000000' },
+    { media: '(prefers-color-scheme: light)', color: '#F2F2F7' },
   ],
 };
 
@@ -46,10 +46,6 @@ export const metadata: Metadata = {
     },
   },
   manifest: '/manifest.webmanifest',
-  icons: {
-    icon: '/icons/icon-192.svg',
-    apple: '/icons/icon-192.svg',
-  },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',

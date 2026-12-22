@@ -26,6 +26,13 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    return [
+      { source: '/trends', destination: '/progress?tab=trends', permanent: false },
+      { source: '/history', destination: '/progress?tab=calendar', permanent: false },
+      { source: '/log', destination: '/progress?tab=entries', permanent: false },
+    ];
+  },
   async headers() {
     return [
       {

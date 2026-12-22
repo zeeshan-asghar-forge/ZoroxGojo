@@ -11,6 +11,7 @@ import {
 } from './scoring';
 import { getPublicServerSupabaseClient } from './supabase/server-public';
 import type {
+  ChallengeWinRecord,
   DailyLog,
   DailyPointsBreakdown,
   PersonId,
@@ -72,11 +73,13 @@ export function normalizeProfile(raw: Record<string, unknown>): Profile {
   return {
     id: raw.id as PersonId,
     display_name: String(raw.display_name ?? (raw.id === 'a' ? 'Zeeshan' : 'Friend')),
-    color: String(raw.color ?? (raw.id === 'a' ? '#a3e635' : '#a78bfa')),
+    color: String(raw.color ?? (raw.id === 'a' ? '#FF9F0A' : '#0A84FF')),
     goal_steps: Number(raw.goal_steps ?? 10000),
     goal_water_l: Number(raw.goal_water_l ?? 3),
     goal_sleep_h: Number(raw.goal_sleep_h ?? 8),
     goal_workout_min: Number(raw.goal_workout_min ?? 45),
+    notify_activity:
+      raw.notify_activity === undefined ? true : Boolean(raw.notify_activity),
     updated_at: raw.updated_at ? String(raw.updated_at) : undefined,
   };
 }
@@ -183,12 +186,13 @@ export function buildFitnessDataset(
   rawProfiles: Profile[],
   logs: DailyLog[],
   workouts: Workout[],
-  now: Date = new Date()
+  now: Date = new Date(),
+  challengeWins: readonly ChallengeWinRecord[] = []
 ): FitnessDataset {
   const defaultA: Profile = {
     id: 'a',
     display_name: 'Zeeshan',
-    color: '#a3e635',
+    color: '#FF9F0A',
     goal_steps: 10000,
     goal_water_l: 3,
     goal_sleep_h: 8,
@@ -197,7 +201,7 @@ export function buildFitnessDataset(
   const defaultB: Profile = {
     id: 'b',
     display_name: 'Friend',
-    color: '#a78bfa',
+    color: '#0A84FF',
     goal_steps: 10000,
     goal_water_l: 3,
     goal_sleep_h: 8,
@@ -211,7 +215,7 @@ export function buildFitnessDataset(
 
   const todayStr = getKarachiDateString(now);
   const currentWeekStart = getCurrentWeekStart(now);
-  const allWeeks = buildAllWeeklyStandings(logs, workouts, now, 1);
+  const allWeeks = buildAllWeeklyStandings(logs, workouts, now, 1, challengeWins);
   const currentWeek = allWeeks[0];
 
   const trophies: Record<PersonId, number> & { draws: number } = {
@@ -324,7 +328,7 @@ export function buildFitnessDataset(
 export async function fetchPublicFitnessDataset(): Promise<FitnessDataset> {
   const supabase = getPublicServerSupabaseClient();
 
-  const [profilesRes, logsRes, workoutsRes] = await Promise.all([
+  const [profilesRes, logsRes, workoutsRes, winsRes] = await Promise.all([
     supabase.from('profiles').select('*').order('id', { ascending: true }),
     supabase
       .from('daily_logs')
@@ -337,6 +341,12 @@ export async function fetchPublicFitnessDataset(): Promise<FitnessDataset> {
       .order('log_date', { ascending: false })
       .order('created_at', { ascending: false })
       .limit(2000),
+    supabase
+      .from('challenges')
+      .select('winner_id, completed_at')
+      .eq('result', 'win')
+      .not('completed_at', 'is', null)
+      .limit(1000),
   ]);
 
   if (profilesRes.error) {
@@ -349,6 +359,13 @@ export async function fetchPublicFitnessDataset(): Promise<FitnessDataset> {
     throw new Error(`Failed to load workouts: ${workoutsRes.error.message}`);
   }
 
+  // Challenges table may not exist yet before migration 002 is applied.
+  const challengeWins: ChallengeWinRecord[] = winsRes.error
+    ? []
+    : ((winsRes.data ?? []) as { winner_id: PersonId; completed_at: string }[]).map(
+        (r) => ({ winner_id: r.winner_id, completed_at: r.completed_at })
+      );
+
   const profiles = (profilesRes.data ?? []).map((row) =>
     normalizeProfile(row as Record<string, unknown>)
   );
@@ -359,5 +376,5 @@ export async function fetchPublicFitnessDataset(): Promise<FitnessDataset> {
     normalizeWorkout(row as Record<string, unknown>)
   );
 
-  return buildFitnessDataset(profiles, logs, workouts, new Date());
+  return buildFitnessDataset(profiles, logs, workouts, new Date(), challengeWins);
 }

@@ -7,8 +7,9 @@ import {
   getWeekStartDateString,
   isWeekFinal,
 } from './dates';
-import { SCORING_CONFIG } from './scoring-config';
+import { CHALLENGE_WIN_POINTS, SCORING_CONFIG } from './scoring-config';
 import type {
+  ChallengeWinRecord,
   DailyLog,
   DailyPointsBreakdown,
   PersonId,
@@ -17,6 +18,13 @@ import type {
   WeekWinner,
   Workout,
 } from './types';
+
+/** Karachi week start (YYYY-MM-DD) containing an ISO timestamp. */
+export function karachiWeekStartForTimestamp(isoTimestamp: string): string {
+  const dt = new Date(isoTimestamp);
+  if (Number.isNaN(dt.getTime())) return '';
+  return getWeekStartDateString(getKarachiDateString(dt));
+}
 
 export function hasDailyLogMetrics(log: DailyLog | undefined | null): boolean {
   if (!log) return false;
@@ -85,7 +93,8 @@ export function calculatePersonWeeklyScore(
   personId: PersonId,
   weekStartStr: string,
   logs: readonly DailyLog[],
-  workouts: readonly Workout[]
+  workouts: readonly Workout[],
+  challengeWins: readonly ChallengeWinRecord[] = []
 ): PersonWeeklyScore {
   const days = getWeekDays(weekStartStr);
   const logByDate = new Map<string, DailyLog>();
@@ -125,11 +134,19 @@ export function calculatePersonWeeklyScore(
       ? SCORING_CONFIG.weeklyBonus.points
       : 0;
 
+  // Challenge wins count in the Karachi week of completion.
+  const challengeBonus = challengeWins.filter(
+    (w) =>
+      w.winner_id === personId &&
+      karachiWeekStartForTimestamp(w.completed_at) === weekStartStr
+  ).length * CHALLENGE_WIN_POINTS;
+
   return {
     personId,
     dailyTotal,
     consistencyBonus,
-    total: dailyTotal + consistencyBonus,
+    challengeBonus,
+    total: dailyTotal + consistencyBonus + challengeBonus,
     loggedDays,
     dailyBreakdown,
   };
@@ -157,10 +174,11 @@ export function calculateWeeklyStanding(
   weekStartStr: string,
   logs: readonly DailyLog[],
   workouts: readonly Workout[],
-  now: Date = new Date()
+  now: Date = new Date(),
+  challengeWins: readonly ChallengeWinRecord[] = []
 ): WeeklyStanding {
-  const scoreA = calculatePersonWeeklyScore('a', weekStartStr, logs, workouts);
-  const scoreB = calculatePersonWeeklyScore('b', weekStartStr, logs, workouts);
+  const scoreA = calculatePersonWeeklyScore('a', weekStartStr, logs, workouts, challengeWins);
+  const scoreB = calculatePersonWeeklyScore('b', weekStartStr, logs, workouts, challengeWins);
   const { winner, pointGap } = determineWeekWinner(scoreA, scoreB);
 
   return {
@@ -251,7 +269,8 @@ export function buildAllWeeklyStandings(
   logs: readonly DailyLog[],
   workouts: readonly Workout[],
   now: Date = new Date(),
-  minWeeks = 1
+  minWeeks = 1,
+  challengeWins: readonly ChallengeWinRecord[] = []
 ): WeeklyStanding[] {
   const currentWeekStart = getWeekStartDateString(getKarachiDateString(now));
 
@@ -275,7 +294,7 @@ export function buildAllWeeklyStandings(
   let cursor = currentWeekStart;
 
   while (cursor >= earliestWeekStart || standings.length < minWeeks) {
-    standings.push(calculateWeeklyStanding(cursor, logs, workouts, now));
+    standings.push(calculateWeeklyStanding(cursor, logs, workouts, now, challengeWins));
     cursor = addDaysToDateString(cursor, -7);
     if (standings.length > 260) break; // Safety guard (5 years)
   }

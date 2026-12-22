@@ -11,6 +11,7 @@ const publicEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z
     .string()
     .min(20, 'NEXT_PUBLIC_SUPABASE_ANON_KEY is missing or invalid.'),
+  NEXT_PUBLIC_VAPID_PUBLIC_KEY: z.string().min(1).optional(),
 });
 
 const serverEnvSchema = publicEnvSchema
@@ -23,6 +24,8 @@ const serverEnvSchema = publicEnvSchema
       .min(32, 'SESSION_SECRET must be at least 32 characters long.'),
     PIN_A: pinSchema,
     PIN_B: pinSchema,
+    VAPID_PRIVATE_KEY: z.string().min(1).optional(),
+    VAPID_SUBJECT: z.string().min(1).optional(),
   })
   .refine((data) => data.PIN_A !== data.PIN_B, {
     message: 'PIN_A and PIN_B must be different.',
@@ -60,6 +63,8 @@ export function getServerEnv(): ServerEnv {
     SESSION_SECRET: process.env.SESSION_SECRET,
     PIN_A: process.env.PIN_A,
     PIN_B: process.env.PIN_B,
+    VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY,
+    VAPID_SUBJECT: process.env.VAPID_SUBJECT,
   });
 
   if (!parsed.success) {

@@ -1,120 +1,111 @@
 @import "tailwindcss";
 
+/* ZoroxGojo design tokens — quiet iOS-style system. */
+
 :root {
   color-scheme: dark;
-  --bg-base: #07080b;
-  --bg-elevated: rgba(17, 19, 25, 0.78);
-  --bg-elevated-strong: #12151d;
-  --bg-subtle: rgba(255, 255, 255, 0.045);
-  --border-glass: rgba(255, 255, 255, 0.11);
-  --border-strong: rgba(255, 255, 255, 0.22);
-  --text-primary: #f4f6fa;
-  --text-secondary: #a1aab8;
-  --text-muted: #7c8596;
-  --shadow-card: 0 18px 48px -24px rgba(0, 0, 0, 0.75);
-
-  /* Accent A (Electric Lime) - WCAG AA compliant on dark */
-  --accent-a-fill: #a3e635;
-  --accent-a-text: #bef264;
-  --accent-a-soft: rgba(163, 230, 53, 0.14);
-  --accent-a-border: rgba(163, 230, 53, 0.38);
-
-  /* Accent B (Violet) - WCAG AA compliant on dark */
-  --accent-b-fill: #a78bfa;
-  --accent-b-text: #c4b5fd;
-  --accent-b-soft: rgba(167, 139, 250, 0.15);
-  --accent-b-border: rgba(167, 139, 250, 0.4);
-
-  --focus-ring: #bef264;
-  --scrollbar-track: #0e1016;
-  --scrollbar-thumb: #313747;
+  --bg-page: #000000;
+  --bg-card: #1c1c1e;
+  --bg-raised: #2c2c2e;
+  --bg-fill: rgba(120, 120, 128, 0.24);
+  --bg-fill-strong: rgba(120, 120, 128, 0.36);
+  --separator: rgba(84, 84, 88, 0.65);
+  --text-primary: #ffffff;
+  --text-secondary: rgba(235, 235, 245, 0.6);
+  --text-tertiary: rgba(235, 235, 245, 0.3);
+  --text-muted: var(--text-tertiary);
+  --accent-ui: #0a84ff;
+  --accent-ui-contrast: #ffffff;
+  --destructive: #ff453a;
+  --ring-workout: #ff375f;
+  --ring-steps: #30d158;
+  --ring-water: #64d2ff;
+  --focus-ring: #0a84ff;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --sheet-backdrop: rgba(0, 0, 0, 0.45);
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  --bg-base: #f4f6fa;
-  --bg-elevated: rgba(255, 255, 255, 0.86);
-  --bg-elevated-strong: #ffffff;
-  --bg-subtle: rgba(15, 23, 42, 0.045);
-  --border-glass: rgba(15, 23, 42, 0.12);
-  --border-strong: rgba(15, 23, 42, 0.24);
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --shadow-card: 0 18px 42px -24px rgba(15, 23, 42, 0.18);
+  --bg-page: #f2f2f7;
+  --bg-card: #ffffff;
+  --bg-raised: #f2f2f7;
+  --bg-fill: rgba(120, 120, 128, 0.16);
+  --bg-fill-strong: rgba(120, 120, 128, 0.24);
+  --separator: rgba(60, 60, 67, 0.18);
+  --text-primary: #000000;
+  --text-secondary: rgba(60, 60, 67, 0.6);
+  --text-tertiary: rgba(60, 60, 67, 0.3);
+  --text-muted: var(--text-tertiary);
+  --accent-ui: #007aff;
+  --accent-ui-contrast: #ffffff;
+  --destructive: #ff3b30;
+  --focus-ring: #007aff;
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --sheet-backdrop: rgba(0, 0, 0, 0.3);
+}
 
-  /* Accent A (Lime) - WCAG AA >= 4.5:1 text on light */
-  --accent-a-fill: #65a30d;
-  --accent-a-text: #3f6212;
-  --accent-a-soft: rgba(101, 163, 13, 0.13);
-  --accent-a-border: rgba(63, 98, 18, 0.35);
+/* Legacy aliases so existing components keep working under the new palette. */
+:root {
+  --bg-base: var(--bg-page);
+  --bg-elevated: var(--bg-card);
+  --bg-elevated-strong: var(--bg-raised);
+  --bg-subtle: var(--bg-fill);
+  --border-glass: var(--separator);
+  --border-strong: var(--separator);
+  --accent-a-fill: #ff9f0a;
+  --accent-a-text: #ff9f0a;
+  --accent-a-soft: rgba(255, 159, 10, 0.16);
+  --accent-a-border: rgba(255, 159, 10, 0.4);
+  --accent-b-fill: #0a84ff;
+  --accent-b-text: #0a84ff;
+  --accent-b-soft: rgba(10, 132, 255, 0.14);
+  --accent-b-border: rgba(10, 132, 255, 0.4);
+  --scrollbar-track: var(--bg-page);
+  --scrollbar-thumb: var(--bg-fill-strong);
+}
 
-  /* Accent B (Violet) - WCAG AA >= 4.5:1 text on light */
-  --accent-b-fill: #7c3aed;
-  --accent-b-text: #5b21b6;
-  --accent-b-soft: rgba(124, 58, 237, 0.11);
-  --accent-b-border: rgba(91, 33, 182, 0.35);
-
-  --focus-ring: #4d7c0f;
-  --scrollbar-track: #e2e8f0;
-  --scrollbar-thumb: #94a3b8;
+[data-theme="light"] {
+  --accent-a-text: #c93400;
+  --accent-a-soft: rgba(255, 159, 10, 0.14);
+  --accent-b-text: #0066d6;
+  --accent-b-soft: rgba(0, 122, 255, 0.1);
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+    Inter, "Segoe UI", system-ui, sans-serif;
 }
 
 html {
-  scroll-padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+  scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
 body {
   min-height: 100dvh;
-  background-color: var(--bg-base);
+  background-color: var(--bg-page);
   color: var(--text-primary);
-  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+    Inter, "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
   overflow-wrap: break-word;
-  background-image:
-    radial-gradient(65rem 42rem at 8% -10%, rgba(163, 230, 53, 0.08), transparent 60%),
-    radial-gradient(60rem 40rem at 95% -5%, rgba(167, 139, 250, 0.1), transparent 60%),
-    radial-gradient(45rem 35rem at 50% 105%, rgba(56, 189, 248, 0.05), transparent 65%);
-  background-attachment: fixed;
 }
 
-[data-theme="light"] body {
-  background-image:
-    radial-gradient(65rem 42rem at 8% -10%, rgba(132, 204, 22, 0.13), transparent 60%),
-    radial-gradient(60rem 40rem at 95% -5%, rgba(124, 58, 237, 0.11), transparent 60%),
-    radial-gradient(45rem 35rem at 50% 105%, rgba(14, 165, 233, 0.07), transparent 65%);
-}
-
-/* Subtle architectural grid overlay */
-.bg-mesh-grid {
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-  background-size: 36px 36px;
-}
-
-[data-theme="light"] .bg-mesh-grid {
-  background-image:
-    linear-gradient(to right, rgba(15, 23, 42, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(15, 23, 42, 0.035) 1px, transparent 1px);
-}
-
+/* Flat cards — no grid, no mesh, no heavy glass. */
 .glass-card {
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-glass);
+  background: var(--bg-card);
+  border: 0.5px solid var(--separator);
   box-shadow: var(--shadow-card);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
 }
 
 .glass-subtle {
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-glass);
+  background: var(--bg-fill);
+  border: 0.5px solid var(--separator);
+}
+
+.bg-mesh-grid {
+  background-image: none;
 }
 
 .tabular-nums {
@@ -123,6 +114,7 @@ body {
 
 h1, h2, h3 {
   text-wrap: balance;
+  letter-spacing: -0.02em;
 }
 
 p, li {
@@ -136,9 +128,9 @@ p, li {
 :where(button, a, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+  border-radius: 8px;
 }
 
-/* Prevent iOS zoom on form inputs & enforce >= 44px touch targets */
 input:not([type="checkbox"]):not([type="radio"]),
 select,
 textarea {
@@ -151,7 +143,6 @@ textarea {
   }
 }
 
-/* Responsive table container */
 .table-scroll-region {
   overflow-x: auto;
   max-inline-size: 100%;
@@ -176,8 +167,8 @@ textarea {
     margin-block-end: 0.75rem;
     padding: 0.875rem;
     border-radius: 0.875rem;
-    border: 1px solid var(--border-glass);
-    background: var(--bg-subtle);
+    border: 0.5px solid var(--separator);
+    background: var(--bg-card);
   }
 
   .responsive-data-table tbody td {
@@ -194,7 +185,7 @@ textarea {
     content: attr(data-label);
     font-size: 0.75rem;
     font-weight: 600;
-    color: var(--text-muted);
+    color: var(--text-tertiary);
     text-align: left;
     flex-shrink: 0;
   }

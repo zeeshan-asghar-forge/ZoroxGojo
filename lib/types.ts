@@ -8,6 +8,7 @@ export interface Profile {
   goal_water_l: number;
   goal_sleep_h: number;
   goal_workout_min: number;
+  notify_activity?: boolean;
   updated_at?: string;
 }
 
@@ -52,9 +53,89 @@ export interface PersonWeeklyScore {
   personId: PersonId;
   dailyTotal: number;
   consistencyBonus: number;
+  challengeBonus: number;
   total: number;
   loggedDays: number;
   dailyBreakdown: Record<string, DailyPointsBreakdown>;
+}
+
+export type ChallengeStatus =
+  | 'pending'
+  | 'active'
+  | 'completed'
+  | 'rejected'
+  | 'cancelled'
+  | 'expired';
+
+export type ChallengeUnit = 'reps' | 'seconds';
+
+export type ChallengeDurationHours = 6 | 12 | 24 | 48 | 72 | 168;
+
+export interface ChallengeExercise {
+  id: string;
+  challenge_id: string;
+  position: number;
+  name: string;
+  unit: ChallengeUnit;
+  sets: number;
+  target: number;
+}
+
+export interface ChallengeProgress {
+  id: string;
+  challenge_id: string;
+  person_id: PersonId;
+  exercise_id: string;
+  set_number: number;
+  completed_at: string;
+}
+
+export interface Challenge {
+  id: string;
+  challenger_id: PersonId;
+  opponent_id: PersonId;
+  title: string;
+  stake: string | null;
+  status: ChallengeStatus;
+  duration_hours: ChallengeDurationHours;
+  created_at: string;
+  pending_expires_at: string;
+  responded_at: string | null;
+  started_at: string | null;
+  deadline_at: string | null;
+  completed_at: string | null;
+  winner_id: PersonId | null;
+  result: 'win' | 'draw' | null;
+}
+
+/** A completed challenge win used for weekly bonus scoring. */
+export interface ChallengeWinRecord {
+  winner_id: PersonId;
+  completed_at: string; // ISO timestamp
+}
+
+export type NotificationType =
+  | 'challenge_received'
+  | 'challenge_accepted'
+  | 'challenge_rejected'
+  | 'challenge_cancelled'
+  | 'challenge_won'
+  | 'challenge_lost'
+  | 'challenge_draw'
+  | 'challenge_expired'
+  | 'nudge'
+  | 'friend_logged';
+
+export interface AppNotification {
+  id: string;
+  person_id: PersonId;
+  from_person_id: PersonId | null;
+  type: NotificationType;
+  challenge_id: string | null;
+  title: string;
+  body: string | null;
+  created_at: string;
+  read_at: string | null;
 }
 
 export type WeekWinner = PersonId | 'draw';

@@ -82,11 +82,11 @@ function ChartCard({
 
 export function TrendsClient({ initialData }: { initialData: FitnessDataset }) {
   const { dataset } = useLiveDataset(initialData);
-  const { theme } = useTheme();
+  const { resolved: theme } = useTheme();
   const [range, setRange] = useState<RangeDays>(30);
 
-  const colorA = theme === 'dark' ? '#a3e635' : '#65a30d';
-  const colorB = theme === 'dark' ? '#a78bfa' : '#7c3aed';
+  const colorA = '#FF9F0A';
+  const colorB = '#0A84FF';
   const gridColor =
     theme === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)';
   const tickColor = theme === 'dark' ? '#8e97a8' : '#475569';
@@ -333,7 +333,7 @@ export function TrendsClient({ initialData }: { initialData: FitnessDataset }) {
               <ReferenceArea
                 y1={7}
                 y2={9}
-                fill={theme === 'dark' ? 'rgba(163, 230, 53, 0.08)' : 'rgba(101, 163, 13, 0.09)'}
+                fill={theme === 'dark' ? 'rgba(255, 159, 10, 0.08)' : 'rgba(255, 159, 10, 0.1)'}
               />
               <XAxis dataKey="label" tick={{ fill: tickColor, fontSize: 11 }} minTickGap={16} />
               <YAxis domain={[0, 12]} tick={{ fill: tickColor, fontSize: 11 }} />

@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionPersonId } from '@/lib/auth';
 import { getAdminSupabaseClient } from '@/lib/supabase/admin';
+import { notifyPerson } from '@/lib/notify';
+import { otherPerson } from '@/lib/challenges';
 import {
   jsonError,
   validateEntryDateWindow,
   workoutCreateSchema,
 } from '@/lib/validation';
+import type { PersonId } from '@/lib/types';
 
 export async function POST(req: NextRequest) {
   try {
@@ -58,6 +61,35 @@ export async function POST(req: NextRequest) {
 
     if (error) {
       return jsonError('INTERNAL_ERROR', error.message, 500);
+    }
+
+    // Notify the other player about the workout (respecting their preference).
+    try {
+      const opponentId = otherPerson(personId as PersonId);
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id, display_name, notify_activity')
+        .in('id', [personId, opponentId]);
+      const rows = (profiles ?? []) as {
+        id: string;
+        display_name: string;
+        notify_activity: boolean;
+      }[];
+      const opponent = rows.find((p) => p.id === opponentId);
+      const me = rows.find((p) => p.id === personId);
+
+      if (opponent?.notify_activity !== false) {
+        await notifyPerson(supabase, {
+          personId: opponentId,
+          fromPersonId: personId as PersonId,
+          type: 'friend_logged',
+          title: `${me?.display_name ?? 'Your friend'} logged a workout`,
+          body: `${parsed.data.duration_min} min ${parsed.data.type}`,
+          url: '/progress',
+        });
+      }
+    } catch {
+      // Notification failures must never fail the workout save.
     }
 
     return NextResponse.json({ ok: true, workout: inserted }, { status: 201 });

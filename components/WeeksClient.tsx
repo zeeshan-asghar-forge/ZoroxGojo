@@ -7,6 +7,8 @@ import type { FitnessDataset } from '@/lib/data';
 import { formatWeekRange } from '@/lib/dates';
 import type { WeeklyStanding } from '@/lib/types';
 import { useLiveDataset } from '@/hooks/useLiveDataset';
+import { useChallengesData } from '@/hooks/useChallengesData';
+import type { ChallengesDataset } from '@/lib/challenges-data';
 
 function WeekCard({
   week,
@@ -104,6 +106,7 @@ function WeekCard({
             <p className="text-xs text-[var(--text-muted)] tabular-nums">
               {sA.loggedDays}/7 days
               {sA.consistencyBonus > 0 ? ' · +5 bonus' : ''}
+              {sA.challengeBonus > 0 ? ` · +${sA.challengeBonus} challenges` : ''}
             </p>
           </div>
           <p
@@ -120,6 +123,7 @@ function WeekCard({
             <p className="text-xs text-[var(--text-muted)] tabular-nums">
               {sB.loggedDays}/7 days
               {sB.consistencyBonus > 0 ? ' · +5 bonus' : ''}
+              {sB.challengeBonus > 0 ? ` · +${sB.challengeBonus} challenges` : ''}
             </p>
           </div>
           <p
@@ -142,10 +146,19 @@ function WeekCard({
   );
 }
 
-export function WeeksClient({ initialData }: { initialData: FitnessDataset }) {
+export function WeeksClient({
+  initialData,
+  initialChallenges = null,
+}: {
+  initialData: FitnessDataset;
+  initialChallenges?: ChallengesDataset | null;
+}) {
   const { dataset } = useLiveDataset(initialData);
+  const { dataset: challenges } = useChallengesData(initialChallenges);
   const { profiles, currentWeek, allWeeks, trophies, snapshots } = dataset;
   const finishedWeeks = allWeeks.filter((w) => w.isFinal);
+  const h2h = challenges?.headToHead;
+  const streaks = challenges?.streaks;
 
   return (
     <div className="space-y-5">
@@ -267,6 +280,50 @@ export function WeeksClient({ initialData }: { initialData: FitnessDataset }) {
           </p>
         )}
       </section>
+
+      {/* Head-to-head challenge record */}
+      {h2h && (h2h.a.wins + h2h.a.losses + h2h.a.draws > 0) && (
+        <section
+          className="glass-card rounded-3xl p-5"
+          aria-label="Challenge head to head"
+        >
+          <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+            Challenges
+          </h2>
+          <div className="mt-3 flex items-center justify-between">
+            <div className="flex flex-col items-center gap-1">
+              <span className="text-sm font-bold" style={{ color: profiles.a.color }}>
+                {profiles.a.display_name}
+              </span>
+              <span className="tabular-nums text-xl font-black" style={{ color: 'var(--text-primary)' }}>
+                {h2h.a.wins}
+              </span>
+              <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>wins</span>
+            </div>
+            <div className="text-center text-xs" style={{ color: 'var(--text-muted)' }}>
+              <p className="tabular-nums font-semibold" style={{ color: 'var(--text-secondary)' }}>
+                {h2h.a.draws} draw{h2h.a.draws === 1 ? '' : 's'}
+              </p>
+              {streaks && (streaks.a > 0 || streaks.b > 0) && (
+                <p className="mt-0.5">
+                  {Math.max(streaks.a, streaks.b) > 1
+                    ? `${profiles[streaks.a > streaks.b ? 'a' : 'b'].display_name} on a ${Math.max(streaks.a, streaks.b)} win streak`
+                    : 'Win streaks'}
+                </p>
+              )}
+            </div>
+            <div className="flex flex-col items-center gap-1">
+              <span className="text-sm font-bold" style={{ color: profiles.b.color }}>
+                {profiles.b.display_name}
+              </span>
+              <span className="tabular-nums text-xl font-black" style={{ color: 'var(--text-primary)' }}>
+                {h2h.b.wins}
+              </span>
+              <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>wins</span>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Current Week */}
       <section className="space-y-3" aria-label="Current week">

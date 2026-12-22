@@ -1,5 +1,11 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import {
+  CHALLENGE_MAX_EXERCISES,
+  CHALLENGE_MAX_NAME_LENGTH,
+  CHALLENGE_MAX_SETS_PER_EXERCISE,
+  CHALLENGE_MAX_STAKE_LENGTH,
+} from './challenges';
 import { isAllowedEntryDate, isValidDateString } from './dates';
 import type { DailyLog, PersonId } from './types';
 
@@ -10,6 +16,7 @@ export type ApiErrorCode =
   | 'VALIDATION_ERROR'
   | 'DATE_OUT_OF_WINDOW'
   | 'NOT_FOUND'
+  | 'CONFLICT'
   | 'INTERNAL_ERROR';
 
 export interface ApiErrorPayload {
@@ -113,6 +120,103 @@ export const profileGoalsSchema = z
       d.goal_workout_min !== undefined,
     { message: 'Provide at least one goal to update.' }
   );
+
+const challengeExerciseSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Exercise name is required.')
+    .max(CHALLENGE_MAX_NAME_LENGTH, 'Exercise name is too long.'),
+  unit: z.enum(['reps', 'seconds']),
+  sets: z
+    .number()
+    .int('Sets must be a whole number.')
+    .min(1, 'At least 1 set is required.')
+    .max(CHALLENGE_MAX_SETS_PER_EXERCISE, 'At most 10 sets per exercise.'),
+  target: z
+    .number()
+    .int('Target must be a whole number.')
+    .min(1, 'Target must be at least 1.')
+    .max(600, 'Target is too large.'),
+});
+
+export const challengeCreateSchema = z
+  .object({
+    exercises: z
+      .array(challengeExerciseSchema)
+      .min(1, 'Add at least one exercise.')
+      .max(CHALLENGE_MAX_EXERCISES, 'A challenge can have at most 6 exercises.'),
+    durationHours: z.union([z.literal(6), z.literal(12), z.literal(24), z.literal(48), z.literal(72), z.literal(168)]),
+    stake: z
+      .string()
+      .trim()
+      .max(CHALLENGE_MAX_STAKE_LENGTH, 'Stake must be 80 characters or fewer.')
+      .optional()
+      .nullable()
+      .transform((v) => (v && v.length > 0 ? v : null)),
+  })
+  .superRefine((data, ctx) => {
+    data.exercises.forEach((ex, i) => {
+      const maxTarget = ex.unit === 'seconds' ? 600 : 200;
+      if (ex.target > maxTarget) {
+        ctx.addIssue({
+          code: 'custom',
+          message:
+            ex.unit === 'seconds'
+              ? 'Timed targets can be at most 600 seconds.'
+              : 'Rep targets can be at most 200.',
+          path: ['exercises', i, 'target'],
+        });
+      }
+      const minTarget = ex.unit === 'seconds' ? 5 : 1;
+      if (ex.target < minTarget) {
+        ctx.addIssue({
+          code: 'custom',
+          message:
+            ex.unit === 'seconds'
+              ? 'Timed targets must be at least 5 seconds.'
+              : 'Rep targets must be at least 1.',
+          path: ['exercises', i, 'target'],
+        });
+      }
+    });
+  });
+
+export type ChallengeCreateInput = z.infer<typeof challengeCreateSchema>;
+
+export const challengeRespondSchema = z.object({
+  action: z.enum(['accept', 'reject']),
+});
+
+export const challengeSetSchema = z.object({
+  exerciseId: z.string().uuid('Invalid exercise id.'),
+  setNumber: z.number().int().min(1).max(10),
+});
+
+export const challengeUndoSchema = z.object({}).strict();
+
+export const nudgeSchema = z.object({}).strict();
+
+export const pushSubscribeSchema = z.object({
+  endpoint: z.string().url('Invalid push endpoint.').max(2000),
+  keys: z.object({
+    p256dh: z.string().min(1).max(500),
+    auth: z.string().min(1).max(500),
+  }),
+  userAgent: z.string().max(500).optional().nullable(),
+});
+
+export const pushUnsubscribeSchema = z.object({
+  endpoint: z.string().url('Invalid push endpoint.').max(2000),
+});
+
+export const profilePreferencesSchema = z.object({
+  notify_activity: z.boolean(),
+});
+
+export const notificationsReadSchema = z.object({
+  ids: z.array(z.string().uuid()).max(200).optional(),
+});
 
 export function validateEntryDateWindow(
   dateStr: string,
