@@ -33,6 +33,8 @@ export const CHALLENGE_EXERCISE_PRESETS: readonly ChallengeExercisePreset[] = [
   { name: 'Sit-ups', unit: 'reps' },
   { name: 'Lunges', unit: 'reps' },
   { name: 'Dips', unit: 'reps' },
+  { name: 'Triceps', unit: 'reps' },
+  { name: 'Biceps', unit: 'reps' },
   { name: 'Burpees', unit: 'reps' },
   { name: 'Mountain climbers', unit: 'reps' },
   { name: 'Jumping jacks', unit: 'reps' },
@@ -279,6 +281,18 @@ export function allowedChallengeActions(
   }
 
   return actions;
+}
+
+/** Step size for target steppers: reps move by 1, timed sets by 5 seconds. */
+export function challengeTargetStep(unit: ChallengeUnit): number {
+  return unit === 'seconds' ? 5 : 1;
+}
+
+/** Clamp a target value into the valid range for its unit. */
+export function clampChallengeTarget(unit: ChallengeUnit, value: number): number {
+  const min = unit === 'seconds' ? 5 : 1;
+  const max = unit === 'seconds' ? 600 : 200;
+  return Math.min(max, Math.max(min, value));
 }
 
 /** Human summary like "4 x 20 push-ups, 3 x 30 squats". */

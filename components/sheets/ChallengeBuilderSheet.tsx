@@ -14,8 +14,11 @@ import {
   CHALLENGE_MAX_NAME_LENGTH,
   CHALLENGE_MAX_SETS_PER_EXERCISE,
   CHALLENGE_MAX_STAKE_LENGTH,
+  challengeTargetStep,
+  clampChallengeTarget,
   totalChallengeSets,
 } from '@/lib/challenges';
+import { CHALLENGE_WIN_POINTS } from '@/lib/scoring-config';
 import type { ChallengeDurationHours, ChallengeUnit } from '@/lib/types';
 
 export interface BuilderExercise {
@@ -179,7 +182,7 @@ function BuilderForm({
   };
 
   return (
-    <div className="flex flex-col gap-4 xl:grid xl:grid-cols-2 xl:gap-6">
+    <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:gap-6">
         {/* Exercise rows */}
         <div className="flex flex-col gap-2.5">
           {exercises.map((ex, i) => (
@@ -228,11 +231,16 @@ function BuilderForm({
                 <ExerciseStepper
                   label={ex.unit === 'reps' ? 'Reps per set' : 'Seconds per set'}
                   value={ex.target}
-                  onChange={(v) => update(i, { target: v })}
+                  onChange={(v) => update(i, { target: clampChallengeTarget(ex.unit, v) })}
                   min={ex.unit === 'seconds' ? 5 : 1}
                   max={ex.unit === 'seconds' ? 600 : 200}
+                  step={challengeTargetStep(ex.unit)}
                 />
               </div>
+              <p className="mt-2 text-[12px] font-medium tabular-nums" style={{ color: 'var(--text-tertiary)' }}>
+                {ex.sets} {ex.sets === 1 ? 'set' : 'sets'} ×{' '}
+                {ex.unit === 'seconds' ? `${ex.target}s` : `${ex.target} reps`}
+              </p>
             </motion.div>
           ))}
         </div>
@@ -330,6 +338,9 @@ function BuilderForm({
             {stake.trim() ? ` · ${stake.trim()}` : ''}
           </p>
         )}
+        <p className="text-[13px]" style={{ color: 'var(--text-tertiary)' }}>
+          Winner earns +{CHALLENGE_WIN_POINTS} points this week.
+        </p>
         {validationError && exercises.length > 0 && (
           <p className="text-[13px]" style={{ color: 'var(--destructive)' }} role="alert">
             {validationError}
@@ -350,12 +361,14 @@ function ExerciseStepper({
   onChange,
   min,
   max,
+  step = 1,
 }: {
   label: string;
   value: number;
   onChange: (v: number) => void;
   min: number;
   max: number;
+  step?: number;
 }) {
   const clamp = (v: number) => Math.min(max, Math.max(min, v));
   const btn =
@@ -370,7 +383,7 @@ function ExerciseStepper({
           type="button"
           aria-label={`Decrease ${label}`}
           disabled={value <= min}
-          onClick={() => onChange(clamp(value - 1))}
+          onClick={() => onChange(clamp(value - step))}
           className={btn}
           style={{ background: 'var(--bg-fill)', color: 'var(--text-primary)' }}
         >
@@ -383,7 +396,7 @@ function ExerciseStepper({
           type="button"
           aria-label={`Increase ${label}`}
           disabled={value >= max}
-          onClick={() => onChange(clamp(value + 1))}
+          onClick={() => onChange(clamp(value + step))}
           className={btn}
           style={{ background: 'var(--bg-fill)', color: 'var(--text-primary)' }}
         >

@@ -15,6 +15,7 @@ const ROUTES = [
   { name: 'home', path: '/' },
   { name: 'challenges', path: '/challenges' },
   { name: 'challenge-detail', path: '/challenges/22222222-2222-4222-8222-000000000002' },
+  { name: 'challenge-pending-incoming', path: '/challenges/22222222-2222-4222-8222-000000000001' },
   { name: 'progress', path: '/progress' },
   { name: 'progress-calendar', path: '/progress?tab=calendar' },
   { name: 'progress-entries', path: '/progress?tab=entries' },

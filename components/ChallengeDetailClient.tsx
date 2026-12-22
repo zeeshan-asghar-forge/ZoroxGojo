@@ -8,6 +8,7 @@ import { ArrowLeft, Check, RotateCcw, Swords, Undo2 } from 'lucide-react';
 import { useChallengesData } from '@/hooks/useChallengesData';
 import { useSession } from './SessionContext';
 import { Button } from './ui/Button';
+import { ConfirmDialog } from './ui/ConfirmDialog';
 import { PlayerAvatar } from './ui/PlayerAvatar';
 import { PinSheet } from './PinSheet';
 import { ChallengeBuilderSheet, type BuilderExercise } from './sheets/ChallengeBuilderSheet';
@@ -196,6 +197,7 @@ export function ChallengeDetailClient({
   const [busy, setBusy] = useState(false);
   const [pinOpen, setPinOpen] = useState(false);
   const [builderOpen, setBuilderOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   const challenge = challenges?.challenges.find((c) => c.id === challengeId) ?? null;
   const profiles = dataset.profiles;
@@ -278,7 +280,11 @@ export function ChallengeDetailClient({
   };
 
   const cancel = () => {
-    requireAuth(() => void callApi(`/api/challenges/${challengeId}/cancel`, 'POST'));
+    requireAuth(() =>
+      void callApi(`/api/challenges/${challengeId}/cancel`, 'POST').then((ok) => {
+        if (ok) setDeleteOpen(false);
+      })
+    );
   };
 
   if (!challenges || !challenge) {
@@ -393,8 +399,8 @@ export function ChallengeDetailClient({
         )}
         {challenge.status === 'pending' && me === challenge.challenger_id && (
           <div className="mt-3 hidden md:block">
-            <Button variant="destructive" onClick={cancel} disabled={busy}>
-              Cancel challenge
+            <Button variant="destructive" onClick={() => setDeleteOpen(true)} disabled={busy}>
+              Delete challenge
             </Button>
           </div>
         )}
@@ -592,8 +598,8 @@ export function ChallengeDetailClient({
               </>
             )}
             {challenge.status === 'pending' && me === challenge.challenger_id && (
-              <Button variant="destructive" onClick={cancel} disabled={busy} className="flex-1">
-                Cancel challenge
+              <Button variant="destructive" onClick={() => setDeleteOpen(true)} disabled={busy} className="flex-1">
+                Delete challenge
               </Button>
             )}
             {challenge.status === 'active' && me && (
@@ -632,6 +638,16 @@ export function ChallengeDetailClient({
         <div className="h-20 md:hidden" aria-hidden="true" />
       )}
 
+      <ConfirmDialog
+        open={deleteOpen}
+        title="Delete challenge?"
+        message="This withdraws your pending challenge. This cannot be undone."
+        confirmLabel="Delete"
+        destructive
+        busy={busy}
+        onConfirm={cancel}
+        onCancel={() => setDeleteOpen(false)}
+      />
       <PinSheet
         open={pinOpen}
         onClose={() => setPinOpen(false)}

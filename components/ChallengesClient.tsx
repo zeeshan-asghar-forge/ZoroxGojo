@@ -4,8 +4,10 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { ChevronRight, Plus } from 'lucide-react';
+import { ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { EmptyState } from './ui/EmptyState';
+import { ConfirmDialog } from './ui/ConfirmDialog';
+import { useToast } from './ToastProvider';
 import { useChallengesData } from '@/hooks/useChallengesData';
 import { useSession } from './SessionContext';
 import { SegmentedControl } from './ui/SegmentedControl';
@@ -46,25 +48,30 @@ function ChallengeRow({
   dataset,
   me,
   index,
+  onDelete,
 }: {
   challenge: Challenge;
   dataset: FitnessDataset;
   me: PersonId | null;
   index: number;
+  onDelete?: () => void;
 }) {
   const profiles = dataset.profiles;
   const other = challenge.challenger_id === me ? challenge.opponent_id : challenge.challenger_id;
   const otherProfile = profiles[other];
+  const canDelete =
+    !!onDelete && challenge.status === 'pending' && challenge.challenger_id === me;
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.03 }}
+      className="flex items-center gap-1"
     >
       <Link
         href={`/challenges/${challenge.id}`}
-        className="flex items-center gap-3 rounded-[16px] px-3.5 py-3 transition active:scale-[0.99]"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-[16px] px-3.5 py-3 transition active:scale-[0.99]"
         style={{ background: 'var(--bg-card)' }}
       >
         <PlayerAvatar personId={other} profile={otherProfile} size={36} />
@@ -95,6 +102,17 @@ function ChallengeRow({
           <ChevronRight className="h-4 w-4" style={{ color: 'var(--text-tertiary)' }} strokeWidth={1.75} aria-hidden="true" />
         </div>
       </Link>
+      {canDelete && (
+        <button
+          type="button"
+          onClick={onDelete}
+          aria-label={`Delete challenge: ${challenge.title}`}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition active:scale-90"
+          style={{ color: 'var(--destructive)' }}
+        >
+          <Trash2 className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
+        </button>
+      )}
     </motion.div>
   );
 }
@@ -109,12 +127,36 @@ export function ChallengesClient({
   initialSessionPersonId: PersonId | null;
 }) {
   const router = useRouter();
+  const { pushToast } = useToast();
   const { personId } = useSession();
   const me = personId ?? initialSessionPersonId;
   const { dataset: challenges, refetch } = useChallengesData(initialChallenges);
   const [tab, setTab] = useState<Tab>('active');
   const [builderOpen, setBuilderOpen] = useState(false);
   const [pinOpen, setPinOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Challenge | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const confirmDelete = async () => {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/challenges/${deleteTarget.id}/cancel`, { method: 'POST' });
+      const data = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
+      if (!res.ok) {
+        pushToast({ variant: 'error', title: data.error?.message ?? 'Could not delete challenge.' });
+        return;
+      }
+      pushToast({ variant: 'success', title: 'Challenge deleted.' });
+      setDeleteTarget(null);
+      refetch();
+      router.refresh();
+    } catch {
+      pushToast({ variant: 'error', title: 'Network error. Try again.' });
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const lists = useMemo(() => {
     const all = challenges?.challenges ?? [];
@@ -235,11 +277,26 @@ export function ChallengesClient({
               dataset={initialData}
               me={me}
               index={i}
+              onDelete={() => setDeleteTarget(c)}
             />
           ) : null
         )}
       </div>
 
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        title="Delete challenge?"
+        message={
+          deleteTarget
+            ? `This withdraws "${deleteTarget.title}". This cannot be undone.`
+            : undefined
+        }
+        confirmLabel="Delete"
+        destructive
+        busy={deleting}
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => setDeleteTarget(null)}
+      />
       <PinSheet
         open={pinOpen}
         onClose={() => setPinOpen(false)}

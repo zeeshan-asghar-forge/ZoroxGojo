@@ -11,6 +11,7 @@ interface ConfirmDialogProps {
   confirmLabel?: string;
   cancelLabel?: string;
   destructive?: boolean;
+  busy?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -23,6 +24,7 @@ export function ConfirmDialog({
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
   destructive = false,
+  busy = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -77,12 +79,13 @@ export function ConfirmDialog({
               </p>
             )}
             <div className="mt-4 flex gap-2">
-              <Button variant="tonal" onClick={onCancel} className="flex-1">
+              <Button variant="tonal" onClick={onCancel} disabled={busy} className="flex-1">
                 {cancelLabel}
               </Button>
               <Button
                 variant={destructive ? 'destructive' : 'primary'}
                 onClick={onConfirm}
+                disabled={busy}
                 className="flex-1"
               >
                 {confirmLabel}

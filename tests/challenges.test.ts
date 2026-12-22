@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   allowedChallengeActions,
+  CHALLENGE_EXERCISE_PRESETS,
+  challengeTargetStep,
   challengeTitle,
+  clampChallengeTarget,
   checkSetTiming,
   computeHeadToHead,
   computeWinStreaks,
@@ -276,6 +279,41 @@ describe('State transition rules', () => {
       expect(allowedChallengeActions(ch, 'a', now)).toEqual([]);
       expect(allowedChallengeActions(ch, 'b', now)).toEqual([]);
     }
+  });
+
+  it('pending delete is challenger-only and pending-only', () => {
+    const pending = makeChallenge({ status: 'pending' });
+    // Sender can delete (cancel) a pending challenge.
+    expect(allowedChallengeActions(pending, 'a', now)).toContain('cancel');
+    // Recipient cannot delete the sender's pending challenge.
+    expect(allowedChallengeActions(pending, 'b', now)).not.toContain('cancel');
+    // Accepted/active/completed challenges cannot be deleted by anyone.
+    for (const status of ['active', 'completed', 'rejected', 'cancelled', 'expired'] as const) {
+      const ch = makeChallenge({ status });
+      expect(allowedChallengeActions(ch, 'a', now)).not.toContain('cancel');
+      expect(allowedChallengeActions(ch, 'b', now)).not.toContain('cancel');
+    }
+  });
+});
+
+describe('Challenge builder exercise helpers', () => {
+  it('includes Triceps and Biceps presets', () => {
+    const names = CHALLENGE_EXERCISE_PRESETS.map((p) => p.name);
+    expect(names).toContain('Triceps');
+    expect(names).toContain('Biceps');
+  });
+
+  it('steps reps by 1 and seconds by 5', () => {
+    expect(challengeTargetStep('reps')).toBe(1);
+    expect(challengeTargetStep('seconds')).toBe(5);
+  });
+
+  it('clamps targets to per-unit bounds', () => {
+    expect(clampChallengeTarget('reps', 0)).toBe(1);
+    expect(clampChallengeTarget('reps', 250)).toBe(200);
+    expect(clampChallengeTarget('seconds', 3)).toBe(5);
+    expect(clampChallengeTarget('seconds', 700)).toBe(600);
+    expect(clampChallengeTarget('seconds', 30)).toBe(30);
   });
 });
 

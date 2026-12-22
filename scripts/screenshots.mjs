@@ -25,8 +25,11 @@ const VIEWPORTS = [
   [430, 932],
   [844, 390],
   [768, 1024],
+  [820, 1180],
   [1024, 768],
+  [1180, 820],
   [1280, 800],
+  [1366, 1024],
   [1536, 864],
 ];
 const THEMES = ['light', 'dark'];
@@ -101,9 +104,9 @@ async function shot(page, name) {
   await page.screenshot({ path: path.join(OUT_DIR, `${name}.png`), fullPage: false });
 }
 
-async function login(context) {
+async function login(context, personId = 'a') {
   const res = await context.request.post(`${BASE_URL}/api/auth/login`, {
-    data: { personId: 'a', pin: '111111' },
+    data: { personId, pin: personId === 'a' ? '111111' : '222222' },
   });
   if (!res.ok()) throw new Error(`fixture login failed: ${res.status()}`);
 }
@@ -124,6 +127,8 @@ async function captureState(browserName, browser, state) {
     }
   }
 }
+
+const PENDING_CHALLENGE_ID = '22222222-2222-4222-8222-000000000001';
 
 const STATES = [
   {
@@ -190,6 +195,37 @@ const STATES = [
       await page.goto(`${BASE_URL}/challenges`, { waitUntil: 'networkidle' });
       await page.getByRole('button', { name: /^new/i }).first().click();
       await page.waitForTimeout(600);
+    },
+  },
+  {
+    name: 'challenge-pending-sent',
+    prepare: async (page, context) => {
+      // Player B sent the fixture pending challenge; B sees the delete affordance.
+      await login(context, 'b');
+      await page.goto(`${BASE_URL}/challenges`, { waitUntil: 'networkidle' });
+      await page.getByRole('tab', { name: 'Inbox' }).click();
+      await page.waitForTimeout(400);
+    },
+  },
+  {
+    name: 'challenge-delete-dialog',
+    prepare: async (page, context) => {
+      await login(context, 'b');
+      await page.goto(`${BASE_URL}/challenges`, { waitUntil: 'networkidle' });
+      await page.getByRole('tab', { name: 'Inbox' }).click();
+      await page.waitForTimeout(300);
+      await page.getByRole('button', { name: /delete challenge/i }).first().click();
+      await page.waitForTimeout(500);
+    },
+  },
+  {
+    name: 'challenge-pending-incoming',
+    prepare: async (page, context) => {
+      // Player A is the recipient: accept/decline actions.
+      await login(context, 'a');
+      await page.goto(`${BASE_URL}/challenges/${PENDING_CHALLENGE_ID}`, {
+        waitUntil: 'networkidle',
+      });
     },
   },
   {
