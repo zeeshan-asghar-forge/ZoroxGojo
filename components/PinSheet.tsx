@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Delete } from 'lucide-react';
 import { Sheet } from './ui/Sheet';
+import { LogoMark, LogoWordmark } from './Logo';
 import { useSession } from './SessionContext';
 import { useToast } from './ToastProvider';
 import type { PersonId, Profile } from '@/lib/types';
@@ -111,6 +112,10 @@ function PinPad({
 
   return (
     <div className="flex flex-col items-center pb-2 pt-2">
+      <div className="mb-5 flex items-center gap-2.5" aria-hidden="true">
+        <LogoMark size={30} />
+        <LogoWordmark className="text-[19px] font-bold tracking-tight" />
+      </div>
       {/* Player chips */}
       <div className="flex w-full max-w-[320px] gap-2">
         {(['a', 'b'] as const).map((id) => {
