@@ -33,11 +33,11 @@ const VARIANT_STYLES: Record<ButtonVariant, React.CSSProperties> = {
   },
   tonal: {
     background: 'var(--bg-fill)',
-    color: 'var(--accent-ui)',
+    color: 'var(--accent-ui-ink)',
   },
   plain: {
     background: 'transparent',
-    color: 'var(--accent-ui)',
+    color: 'var(--accent-ui-ink)',
   },
   destructive: {
     background: 'var(--bg-fill)',

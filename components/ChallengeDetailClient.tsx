@@ -19,6 +19,7 @@ import {
   totalChallengeSets,
 } from '@/lib/challenges';
 import { durationLabel } from '@/lib/challenges';
+import { playerTextColor } from '@/lib/player-colors';
 import type { ChallengesDataset } from '@/lib/challenges-data';
 import type { FitnessDataset } from '@/lib/data';
 import type { ChallengeExercise, PersonId } from '@/lib/types';
@@ -34,21 +35,61 @@ function formatDuration(ms: number): string {
   return `${s}s`;
 }
 
-function Countdown({ targetIso, label }: { targetIso: string; label: string }) {
+function CountdownRing({
+  targetIso,
+  totalMs,
+  label,
+}: {
+  targetIso: string;
+  totalMs: number;
+  label: string;
+}) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
-  const ms = new Date(targetIso).getTime() - now;
+  const remaining = new Date(targetIso).getTime() - now;
+  const frac = Math.max(0, Math.min(1, remaining / totalMs));
+  const R = 26;
+  const C = 2 * Math.PI * R;
+  const urgent = remaining <= 0 || remaining < 3600_000;
   return (
-    <div className="text-center">
-      <p className="tabular-nums text-[24px] font-bold" style={{ color: ms <= 0 ? 'var(--destructive)' : 'var(--text-primary)' }}>
-        {formatDuration(ms)}
-      </p>
-      <p className="text-[12px] font-medium" style={{ color: 'var(--text-tertiary)' }}>
-        {label}
-      </p>
+    <div className="flex items-center gap-3">
+      <div className="relative h-16 w-16 shrink-0" role="img" aria-label={`${label}: ${formatDuration(remaining)}`}>
+        <svg viewBox="0 0 64 64" className="h-16 w-16 -rotate-90">
+          <circle cx="32" cy="32" r={R} fill="none" stroke="var(--bg-fill-strong)" strokeWidth="6" />
+          <motion.circle
+            cx="32"
+            cy="32"
+            r={R}
+            fill="none"
+            stroke={urgent ? 'var(--destructive)' : 'var(--accent-ui)'}
+            strokeWidth="6"
+            strokeLinecap="round"
+            strokeDasharray={C}
+            initial={false}
+            animate={{ strokeDashoffset: C * (1 - frac) }}
+            transition={{ duration: 0.6, ease: 'easeOut' }}
+          />
+        </svg>
+        <div className="absolute inset-0 flex items-center justify-center">
+          <span
+            className="text-[13px] font-bold tabular-nums"
+            style={{ color: urgent ? 'var(--destructive)' : 'var(--text-primary)' }}
+          >
+            {formatDuration(remaining)}
+          </span>
+        </div>
+      </div>
+      <div>
+        <p className="text-[15px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+          {formatDuration(remaining)}
+        </p>
+        <p className="text-[12px] font-medium" style={{ color: 'var(--text-tertiary)' }}>
+          {label}
+        </p>
+      </div>
     </div>
   );
 }
@@ -80,13 +121,14 @@ function SetDots({
   const canUndo = interactive && latest !== null && !busy;
 
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-1.5">
       {Array.from({ length: exercise.sets }, (_, i) => i + 1).map((n) => {
         const isDone = done.has(n);
         if (!interactive) {
           return (
             <span
               key={n}
+              role="img"
               className="h-3.5 w-3.5 rounded-full"
               style={{
                 background: isDone ? 'var(--accent-ui)' : 'var(--bg-fill-strong)',
@@ -302,7 +344,7 @@ export function ChallengeDetailClient({
                   {p.display_name}
                 </span>
                 {isWinner && (
-                  <span className="text-[11px] font-bold" style={{ color: '#30D158' }}>
+                  <span className="text-[11px] font-bold" style={{ color: 'var(--success-text)' }}>
                     Winner
                   </span>
                 )}
@@ -321,18 +363,26 @@ export function ChallengeDetailClient({
         {/* Countdown / status */}
         {challenge.status === 'pending' && (
           <div className="mt-3">
-            <Countdown targetIso={challenge.pending_expires_at} label="to respond" />
+            <CountdownRing
+              targetIso={challenge.pending_expires_at}
+              totalMs={24 * 3600_000}
+              label="to respond"
+            />
           </div>
         )}
-        {challenge.status === 'active' && challenge.deadline_at && (
+        {challenge.status === 'active' && challenge.deadline_at && challenge.started_at && (
           <div className="mt-3">
-            <Countdown targetIso={challenge.deadline_at} label="left on the clock" />
+            <CountdownRing
+              targetIso={challenge.deadline_at}
+              totalMs={new Date(challenge.deadline_at).getTime() - new Date(challenge.started_at).getTime()}
+              label="left on the clock"
+            />
           </div>
         )}
 
         {/* Pending actions */}
         {challenge.status === 'pending' && me === challenge.opponent_id && (
-          <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="mt-3 hidden grid-cols-2 gap-2 md:grid">
             <Button variant="tonal" onClick={() => respond('reject')} disabled={busy}>
               Decline
             </Button>
@@ -342,7 +392,7 @@ export function ChallengeDetailClient({
           </div>
         )}
         {challenge.status === 'pending' && me === challenge.challenger_id && (
-          <div className="mt-3">
+          <div className="mt-3 hidden md:block">
             <Button variant="destructive" onClick={cancel} disabled={busy}>
               Cancel challenge
             </Button>
@@ -371,7 +421,7 @@ export function ChallengeDetailClient({
                 <div className="grid grid-cols-[1fr_auto] items-center gap-3">
                   {/* Challenger column */}
                   <div className="flex items-center gap-2">
-                    <span className="w-14 truncate text-[12px] font-medium" style={{ color: profiles.a.color }}>
+                    <span className="w-14 truncate text-[12px] font-medium" style={{ color: playerTextColor(challenge.challenger_id) }}>
                       {profiles[challenge.challenger_id].display_name}
                     </span>
                     <SetDots
@@ -383,7 +433,7 @@ export function ChallengeDetailClient({
                   </div>
                   {/* Opponent column */}
                   <div className="flex items-center gap-2">
-                    <span className="w-14 truncate text-right text-[12px] font-medium" style={{ color: profiles.b.color }}>
+                    <span className="w-14 truncate text-right text-[12px] font-medium" style={{ color: playerTextColor(challenge.opponent_id) }}>
                       {profiles[challenge.opponent_id].display_name}
                     </span>
                     <SetDots
@@ -475,7 +525,7 @@ export function ChallengeDetailClient({
                       className="rounded-[12px] px-3 py-2"
                       style={{ background: 'var(--bg-fill)' }}
                     >
-                      <p className="truncate text-[12px] font-semibold" style={{ color: profiles[pid].color }}>
+                      <p className="truncate text-[12px] font-semibold" style={{ color: playerTextColor(pid) }}>
                         {profiles[pid].display_name}
                       </p>
                       <p className="tabular-nums text-[14px] font-semibold" style={{ color: 'var(--text-primary)' }}>
@@ -512,6 +562,74 @@ export function ChallengeDetailClient({
             </p>
           )}
         </motion.section>
+      )}
+
+      {/* Sticky mobile action bar */}
+      {((challenge.status === 'pending' && me) || (challenge.status === 'active' && me)) && (
+        <div
+          className="fixed inset-x-0 z-30 px-4 md:hidden"
+          style={{
+            bottom: 'calc(49px + env(safe-area-inset-bottom, 0px))',
+            paddingBottom: 'calc(8px + env(safe-area-inset-bottom, 0px))',
+          }}
+        >
+          <div
+            className="flex items-center gap-2 rounded-[20px] px-3 py-2.5"
+            style={{
+              background: 'var(--bg-card)',
+              border: '0.5px solid var(--separator)',
+              boxShadow: 'var(--shadow-raised, 0 8px 30px rgba(0,0,0,0.18))',
+            }}
+          >
+            {challenge.status === 'pending' && me === challenge.opponent_id && (
+              <>
+                <Button variant="tonal" onClick={() => respond('reject')} disabled={busy} className="!w-auto flex-1 px-4">
+                  Decline
+                </Button>
+                <Button variant="primary" onClick={() => respond('accept')} disabled={busy} className="!w-auto flex-1 px-4">
+                  Accept
+                </Button>
+              </>
+            )}
+            {challenge.status === 'pending' && me === challenge.challenger_id && (
+              <Button variant="destructive" onClick={cancel} disabled={busy} className="flex-1">
+                Cancel challenge
+              </Button>
+            )}
+            {challenge.status === 'active' && me && (
+              <>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13px] font-semibold tabular-nums" style={{ color: 'var(--text-primary)' }}>
+                    {doneCount(me)}/{totalSets} sets done
+                  </p>
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-full" style={{ background: 'var(--bg-fill-strong)' }}>
+                    <motion.div
+                      className="h-full rounded-full"
+                      style={{ background: profiles[me].color }}
+                      initial={false}
+                      animate={{ width: `${totalSets ? (doneCount(me) / totalSets) * 100 : 0}%` }}
+                      transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                    />
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={undoSet}
+                  disabled={busy || !actions.includes('undo_set') || latestProgressFor(progress, me) === null}
+                  aria-label="Undo last set"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition active:scale-90 disabled:opacity-30"
+                  style={{ background: 'var(--bg-fill)', color: 'var(--text-secondary)' }}
+                >
+                  <Undo2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+      {/* Spacer so content clears the sticky bar */}
+      {((challenge.status === 'pending' && me) || (challenge.status === 'active' && me)) && (
+        <div className="h-20 md:hidden" aria-hidden="true" />
       )}
 
       <PinSheet

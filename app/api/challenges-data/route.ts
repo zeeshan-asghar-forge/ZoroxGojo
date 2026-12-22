@@ -2,12 +2,15 @@ import { NextResponse } from 'next/server';
 import { getAdminSupabaseClient } from '@/lib/supabase/admin';
 import { fetchChallengesDataset } from '@/lib/challenges-data';
 import { resolveExpired } from '@/lib/challenge-rpc';
+import { isFixtureMode } from '@/lib/fixtures';
 import { jsonError } from '@/lib/validation';
 
 export async function GET() {
   try {
-    const admin = getAdminSupabaseClient();
-    await resolveExpired(admin);
+    if (!isFixtureMode()) {
+      const admin = getAdminSupabaseClient();
+      await resolveExpired(admin);
+    }
     const dataset = await fetchChallengesDataset();
     return NextResponse.json(dataset, {
       headers: { 'Cache-Control': 'no-store' },

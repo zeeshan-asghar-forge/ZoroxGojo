@@ -9,6 +9,7 @@ import type { WeeklyStanding } from '@/lib/types';
 import { useLiveDataset } from '@/hooks/useLiveDataset';
 import { useChallengesData } from '@/hooks/useChallengesData';
 import type { ChallengesDataset } from '@/lib/challenges-data';
+import { playerTextColor } from '@/lib/player-colors';
 
 function WeekCard({
   week,
@@ -39,7 +40,7 @@ function WeekCard({
 
   return (
     <article
-      className={`glass-card rounded-3xl p-5 ${
+      className={`glass-card rounded-[20px] p-5 ${
         featured ? 'ring-1 ring-[var(--accent-a-border)]' : ''
       }`}
     >
@@ -74,13 +75,13 @@ function WeekCard({
               ? {
                   background: 'var(--accent-a-soft)',
                   borderColor: 'var(--accent-a-border)',
-                  color: 'var(--accent-a-text)',
+                  color: 'var(--player-a-ink)',
                 }
               : week.winner === 'b'
                 ? {
                     background: 'var(--accent-b-soft)',
                     borderColor: 'var(--accent-b-border)',
-                    color: 'var(--accent-b-text)',
+                    color: 'var(--player-b-ink)',
                   }
                 : {
                     background: 'var(--bg-subtle)',
@@ -162,7 +163,7 @@ export function WeeksClient({
 
   return (
     <div className="space-y-5">
-      <section className="glass-card rounded-3xl p-5 sm:p-6">
+      <section className="glass-card rounded-[20px] p-5 sm:p-6">
         <div className="flex items-center gap-3">
           <span
             className="flex h-10 w-10 items-center justify-center rounded-2xl"
@@ -284,7 +285,7 @@ export function WeeksClient({
       {/* Head-to-head challenge record */}
       {h2h && (h2h.a.wins + h2h.a.losses + h2h.a.draws > 0) && (
         <section
-          className="glass-card rounded-3xl p-5"
+          className="glass-card rounded-[20px] p-5"
           aria-label="Challenge head to head"
         >
           <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)]">
@@ -292,7 +293,7 @@ export function WeeksClient({
           </h2>
           <div className="mt-3 flex items-center justify-between">
             <div className="flex flex-col items-center gap-1">
-              <span className="text-sm font-bold" style={{ color: profiles.a.color }}>
+              <span className="text-sm font-bold" style={{ color: playerTextColor('a') }}>
                 {profiles.a.display_name}
               </span>
               <span className="tabular-nums text-xl font-black" style={{ color: 'var(--text-primary)' }}>
@@ -313,7 +314,7 @@ export function WeeksClient({
               )}
             </div>
             <div className="flex flex-col items-center gap-1">
-              <span className="text-sm font-bold" style={{ color: profiles.b.color }}>
+              <span className="text-sm font-bold" style={{ color: playerTextColor('b') }}>
                 {profiles.b.display_name}
               </span>
               <span className="tabular-nums text-xl font-black" style={{ color: 'var(--text-primary)' }}>
@@ -348,7 +349,7 @@ export function WeeksClient({
         </h2>
 
         {finishedWeeks.length === 0 ? (
-          <div className="glass-card rounded-3xl p-8 text-center">
+          <div className="glass-card rounded-[20px] p-8 text-center">
             <p className="text-sm font-semibold text-[var(--text-primary)]">
               No completed weeks yet
             </p>

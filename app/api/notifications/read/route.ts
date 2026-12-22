@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionPersonId } from '@/lib/auth';
 import { getAdminSupabaseClient } from '@/lib/supabase/admin';
+import { isFixtureMode } from '@/lib/fixtures';
 import { jsonError, notificationsReadSchema } from '@/lib/validation';
 
 export async function POST(req: NextRequest) {
@@ -21,6 +22,10 @@ export async function POST(req: NextRequest) {
     const parsed = notificationsReadSchema.safeParse(body);
     if (!parsed.success) {
       return jsonError('VALIDATION_ERROR', 'Invalid payload.', 400);
+    }
+
+    if (isFixtureMode()) {
+      return NextResponse.json({ ok: true });
     }
 
     const supabase = getAdminSupabaseClient();

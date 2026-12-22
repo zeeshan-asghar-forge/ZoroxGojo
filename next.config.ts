@@ -1,5 +1,15 @@
 import type { NextConfig } from 'next';
 
+// Fixture mode is development-only. Never let it reach a production build.
+if (process.env.DEMO_FIXTURES === '1' && process.env.NODE_ENV === 'production') {
+  throw new Error(
+    'DEMO_FIXTURES=1 is set during a production build. Fixture mode is dev-only; unset it and rebuild.'
+  );
+}
+if (process.env.DEMO_FIXTURES === '1' && process.env.VERCEL_ENV === 'production') {
+  throw new Error('DEMO_FIXTURES must never be set in a Vercel production deployment.');
+}
+
 const securityHeaders = [
   {
     key: 'X-Frame-Options',

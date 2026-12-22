@@ -1,4 +1,5 @@
 import { getPublicServerSupabaseClient } from './supabase/server-public';
+import { getFixtureData, isFixtureMode } from './fixtures';
 import { computeHeadToHead, computeWinStreaks } from './challenges';
 import type {
   Challenge,
@@ -68,6 +69,18 @@ export function normalizeChallengeProgress(
 }
 
 export async function fetchChallengesDataset(): Promise<ChallengesDataset> {
+  if (isFixtureMode()) {
+    const fx = getFixtureData();
+    return {
+      challenges: fx.challenges,
+      exercises: fx.exercises,
+      progress: fx.progress,
+      headToHead: computeHeadToHead(fx.challenges),
+      streaks: computeWinStreaks(fx.challenges),
+      serverNow: new Date().toISOString(),
+    };
+  }
+
   const supabase = getPublicServerSupabaseClient();
 
   const [chRes, exRes, prRes] = await Promise.all([

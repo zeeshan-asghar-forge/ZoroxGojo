@@ -103,6 +103,7 @@ export const workoutCreateSchema = z.object({
   intensity: z.number().int().min(1).max(5),
   calories: z.number().int().min(0).max(10000).nullable().optional(),
   note: nullableTrimmedText(140),
+  notify: z.boolean().optional(),
 });
 
 export const profileGoalsSchema = z

@@ -1,6 +1,7 @@
 import { formatInTimeZone } from 'date-fns-tz';
 import { APP_TIMEZONE, PIN_RATE_LIMIT } from './constants';
 import { getAdminSupabaseClient } from './supabase/admin';
+import { isFixtureMode } from './fixtures';
 
 export interface RateLimitCheckResult {
   blocked: boolean;
@@ -22,6 +23,7 @@ export function extractClientIp(req: Request): string {
 }
 
 export async function cleanupOldPinAttempts(now: Date = new Date()): Promise<void> {
+  if (isFixtureMode()) return;
   const supabase = getAdminSupabaseClient();
   const cutoff = new Date(
     now.getTime() - PIN_RATE_LIMIT.cleanupHours * 60 * 60 * 1000
@@ -34,6 +36,9 @@ export async function checkPinRateLimit(
   ip: string,
   now: Date = new Date()
 ): Promise<RateLimitCheckResult> {
+  if (isFixtureMode()) {
+    return { blocked: false, failedCount: 0 };
+  }
   const supabase = getAdminSupabaseClient();
 
   await cleanupOldPinAttempts(now);
@@ -90,6 +95,7 @@ export async function recordFailedPinAttempt(
   ip: string,
   now: Date = new Date()
 ): Promise<void> {
+  if (isFixtureMode()) return;
   const supabase = getAdminSupabaseClient();
   const { error } = await supabase
     .from('pin_attempts')
@@ -101,6 +107,7 @@ export async function recordFailedPinAttempt(
 }
 
 export async function clearPinAttemptsForIp(ip: string): Promise<void> {
+  if (isFixtureMode()) return;
   const supabase = getAdminSupabaseClient();
   await supabase.from('pin_attempts').delete().eq('ip', ip);
 }

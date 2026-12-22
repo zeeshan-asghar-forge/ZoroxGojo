@@ -200,6 +200,22 @@ function SettingsForm({
           </Button>
         </div>
       )}
+
+      {/* Help */}
+      <section>
+        <h3 className="mb-2 text-[13px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text-tertiary)' }}>
+          Help
+        </h3>
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event('zxg-open-howto'))}
+          className="flex min-h-[44px] w-full items-center justify-between rounded-[var(--radius-input)] px-3 text-[15px] font-medium transition active:scale-[0.99]"
+          style={{ background: 'var(--bg-fill)', color: 'var(--text-primary)' }}
+        >
+          How it works
+          <span aria-hidden="true" style={{ color: 'var(--text-tertiary)' }}>›</span>
+        </button>
+      </section>
     </div>
   );
 }

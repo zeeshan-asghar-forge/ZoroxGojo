@@ -53,8 +53,8 @@ export default async function Image() {
           flexDirection: 'column',
           justifyContent: 'space-between',
           padding: '56px 64px',
-          background: 'linear-gradient(135deg, #07080b 0%, #0f131d 55%, #121022 100%)',
-          color: '#f4f6fa',
+          background: '#000000',
+          color: '#ffffff',
           fontFamily: 'sans-serif',
         }}
       >
@@ -62,23 +62,41 @@ export default async function Image() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
             <div
               style={{
-                width: '44px',
-                height: '44px',
-                borderRadius: '14px',
-                background: 'linear-gradient(135deg, #a3e635, #a78bfa)',
+                width: '48px',
+                height: '48px',
+                borderRadius: '24px',
+                background: '#1C1C1E',
                 display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#07080b',
-                fontSize: '22px',
-                fontWeight: 900,
+                overflow: 'hidden',
+                position: 'relative',
               }}
             >
-              ZG
+              <div
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: '50%',
+                  background: '#FF9F0A',
+                }}
+              />
+              <div
+                style={{
+                  position: 'absolute',
+                  right: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: '50%',
+                  background: '#0A84FF',
+                }}
+              />
             </div>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontSize: '28px', fontWeight: 800 }}>ZoroxGojo</span>
-              <span style={{ fontSize: '16px', color: '#94a3b8' }}>{weekLabel}</span>
+              <span style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-0.5px' }}>
+                Zoro<span style={{ color: '#0A84FF' }}>x</span>Gojo
+              </span>
+              <span style={{ fontSize: '16px', color: 'rgba(235,235,245,0.6)' }}>{weekLabel}</span>
             </div>
           </div>
 
@@ -87,9 +105,9 @@ export default async function Image() {
               display: 'flex',
               padding: '10px 20px',
               borderRadius: '999px',
-              background: 'rgba(163, 230, 53, 0.14)',
-              border: '1px solid rgba(163, 230, 53, 0.4)',
-              color: '#bef264',
+              background: 'rgba(255,159,10,0.14)',
+              border: '1px solid rgba(255,159,10,0.4)',
+              color: '#FF9F0A',
               fontSize: '18px',
               fontWeight: 700,
             }}
@@ -113,17 +131,17 @@ export default async function Image() {
               flexDirection: 'column',
               padding: '36px',
               borderRadius: '28px',
-              background: 'rgba(255, 255, 255, 0.04)',
-              border: '1px solid rgba(163, 230, 53, 0.35)',
+              background: '#1C1C1E',
+              border: '1px solid rgba(255,159,10,0.35)',
             }}
           >
-            <span style={{ fontSize: '26px', fontWeight: 700, color: '#bef264' }}>
+            <span style={{ fontSize: '26px', fontWeight: 700, color: '#FF9F0A' }}>
               {nameA}
             </span>
-            <span style={{ fontSize: '96px', fontWeight: 900, lineHeight: 1.05, marginTop: '12px' }}>
+            <span style={{ fontSize: '96px', fontWeight: 900, lineHeight: 1.05, marginTop: '12px', letterSpacing: '-2px' }}>
               {scoreA}
             </span>
-            <span style={{ fontSize: '18px', color: '#94a3b8', marginTop: '10px' }}>
+            <span style={{ fontSize: '18px', color: 'rgba(235,235,245,0.6)', marginTop: '10px' }}>
               {daysA}/7 days logged
             </span>
           </div>
@@ -133,7 +151,7 @@ export default async function Image() {
               display: 'flex',
               fontSize: '28px',
               fontWeight: 900,
-              color: '#64748b',
+              color: 'rgba(235,235,245,0.3)',
             }}
           >
             VS
@@ -147,17 +165,17 @@ export default async function Image() {
               alignItems: 'flex-end',
               padding: '36px',
               borderRadius: '28px',
-              background: 'rgba(255, 255, 255, 0.04)',
-              border: '1px solid rgba(167, 139, 250, 0.35)',
+              background: '#1C1C1E',
+              border: '1px solid rgba(10,132,255,0.35)',
             }}
           >
-            <span style={{ fontSize: '26px', fontWeight: 700, color: '#c4b5fd' }}>
+            <span style={{ fontSize: '26px', fontWeight: 700, color: '#0A84FF' }}>
               {nameB}
             </span>
-            <span style={{ fontSize: '96px', fontWeight: 900, lineHeight: 1.05, marginTop: '12px' }}>
+            <span style={{ fontSize: '96px', fontWeight: 900, lineHeight: 1.05, marginTop: '12px', letterSpacing: '-2px' }}>
               {scoreB}
             </span>
-            <span style={{ fontSize: '18px', color: '#94a3b8', marginTop: '10px' }}>
+            <span style={{ fontSize: '18px', color: 'rgba(235,235,245,0.6)', marginTop: '10px' }}>
               {daysB}/7 days logged
             </span>
           </div>
@@ -165,7 +183,7 @@ export default async function Image() {
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ fontSize: '22px', fontWeight: 700 }}>{statusLine}</span>
-          <span style={{ fontSize: '18px', color: '#94a3b8' }}>
+          <span style={{ fontSize: '18px', color: 'rgba(235,235,245,0.6)' }}>
             Weekly Fitness Arena
           </span>
         </div>

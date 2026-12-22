@@ -179,7 +179,7 @@ function BuilderForm({
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 xl:grid xl:grid-cols-2 xl:gap-6">
         {/* Exercise rows */}
         <div className="flex flex-col gap-2.5">
           {exercises.map((ex, i) => (
@@ -293,6 +293,8 @@ function BuilderForm({
           </div>
         )}
 
+        {/* Settings column on desktop, continues below on mobile */}
+        <div className="flex flex-col gap-4">
         {/* Time limit */}
         <div>
           <p className="mb-2 text-[13px] font-medium" style={{ color: 'var(--text-secondary)' }}>
@@ -337,6 +339,7 @@ function BuilderForm({
         <Button variant="primary" size="lg" onClick={send} disabled={!!validationError || sending}>
           {sending ? 'Sending…' : 'Send challenge'}
         </Button>
+        </div>
     </div>
   );
 }

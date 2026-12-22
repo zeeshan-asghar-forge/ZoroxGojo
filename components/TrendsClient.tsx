@@ -2,19 +2,18 @@
 
 import React, { useMemo, useState } from 'react';
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
-  Legend,
-  Line,
-  LineChart,
   ReferenceArea,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
-import { BarChart3, TrendingUp } from 'lucide-react';
+import { TrendingUp } from 'lucide-react';
 import type { FitnessDataset } from '@/lib/data';
 import { getRecentDateRange } from '@/lib/dates';
 import { calculateDailyPoints } from '@/lib/scoring';
@@ -46,37 +45,143 @@ function formatAxisDate(dateStr: string): string {
   return `${Number(m)}/${Number(d)}`;
 }
 
+const COLOR_A = '#FF9F0A';
+const COLOR_B = '#0A84FF';
+
+function LegendChip({ color, name }: { color: string; name: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-[12px] font-medium" style={{ color: 'var(--text-secondary)' }}>
+      <span className="h-2 w-2 rounded-full" style={{ background: color }} aria-hidden="true" />
+      {name}
+    </span>
+  );
+}
+
+function ChartTooltip({
+  active,
+  payload,
+  label,
+  names,
+  unit,
+}: {
+  active?: boolean;
+  payload?: { name?: string; value?: number | null; color?: string; dataKey?: string | number }[];
+  label?: string;
+  names: Record<string, string>;
+  unit?: string;
+}) {
+  if (!active || !payload || payload.length === 0) return null;
+  const seen = new Set<string>();
+  const rows = payload.filter((p) => {
+    const key = String(p.dataKey ?? p.name);
+    if (p.value === null || p.value === undefined || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  if (rows.length === 0) return null;
+  return (
+    <div
+      className="rounded-[12px] px-3 py-2"
+      style={{
+        background: 'var(--bg-raised)',
+        border: '0.5px solid var(--separator)',
+        boxShadow: 'var(--shadow-raised)',
+        minWidth: '140px',
+      }}
+    >
+      <p className="mb-1 text-[11px] font-semibold" style={{ color: 'var(--text-tertiary)' }}>
+        {label}
+      </p>
+      {rows.map((p) => (
+        <p key={String(p.dataKey ?? p.name)} className="flex items-center justify-between gap-4 text-[13px] font-medium tabular-nums">
+          <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--text-secondary)' }}>
+            <span className="h-2 w-2 rounded-full" style={{ background: p.color ?? 'var(--accent-ui)' }} aria-hidden="true" />
+            {names[String(p.dataKey ?? p.name)] ?? p.name}
+          </span>
+          <span style={{ color: 'var(--text-primary)' }}>
+            {p.value}
+            {unit ? ` ${unit}` : ''}
+          </span>
+        </p>
+      ))}
+    </div>
+  );
+}
+
 function ChartCard({
   title,
   subtitle,
   hasData,
+  legendA,
+  legendB,
   children,
 }: {
   title: string;
   subtitle: string;
   hasData: boolean;
+  legendA: string;
+  legendB: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className="glass-card rounded-3xl p-5 sm:p-6">
-      <div className="mb-4 flex items-baseline justify-between gap-2">
-        <div>
-          <h2 className="text-base font-bold text-[var(--text-primary)]">{title}</h2>
-          <p className="text-xs text-[var(--text-secondary)]">{subtitle}</p>
+    <section
+      className="rounded-[var(--radius-card)] p-4 sm:p-5"
+      style={{ background: 'var(--bg-card)', border: '0.5px solid var(--separator)', boxShadow: 'var(--shadow-card)' }}
+    >
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <div className="min-w-0">
+          <h2 className="text-[15px] font-semibold" style={{ color: 'var(--text-primary)' }}>{title}</h2>
+          <p className="text-[12px]" style={{ color: 'var(--text-tertiary)' }}>{subtitle}</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <LegendChip color={COLOR_A} name={legendA} />
+          <LegendChip color={COLOR_B} name={legendB} />
         </div>
       </div>
 
       {!hasData ? (
-        <div className="glass-subtle flex h-56 flex-col items-center justify-center rounded-2xl px-4 text-center">
-          <TrendingUp className="h-7 w-7 text-[var(--text-muted)]" aria-hidden="true" />
-          <p className="mt-2 text-xs font-semibold text-[var(--text-secondary)]">
+        <div
+          className="flex h-52 flex-col items-center justify-center rounded-[var(--radius-input)] px-4 text-center"
+          style={{ background: 'var(--bg-fill)' }}
+        >
+          <TrendingUp className="h-6 w-6" style={{ color: 'var(--text-tertiary)' }} aria-hidden="true" />
+          <p className="mt-2 text-[13px] font-medium" style={{ color: 'var(--text-secondary)' }}>
             No data recorded in this window yet.
           </p>
         </div>
       ) : (
-        <div className="h-60 w-full min-w-0">{children}</div>
+        <div className="h-56 w-full min-w-0">{children}</div>
       )}
     </section>
+  );
+}
+
+function AreaSeries({
+  dataKey,
+  name,
+  color,
+  connectNulls = false,
+  showDot = false,
+}: {
+  dataKey: string;
+  name: string;
+  color: string;
+  connectNulls?: boolean;
+  showDot?: boolean;
+}) {
+  return (
+    <Area
+      type="monotone"
+      dataKey={dataKey}
+      name={name}
+      stroke={color}
+      strokeWidth={2}
+      fill={color}
+      fillOpacity={0.1}
+      connectNulls={connectNulls}
+      dot={showDot ? { r: 2.5, fill: color, strokeWidth: 0 } : false}
+      activeDot={{ r: 4, fill: color, strokeWidth: 0 }}
+    />
   );
 }
 
@@ -85,20 +190,9 @@ export function TrendsClient({ initialData }: { initialData: FitnessDataset }) {
   const { resolved: theme } = useTheme();
   const [range, setRange] = useState<RangeDays>(30);
 
-  const colorA = '#FF9F0A';
-  const colorB = '#0A84FF';
-  const gridColor =
-    theme === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)';
-  const tickColor = theme === 'dark' ? '#8e97a8' : '#475569';
-
-  const tooltipStyle: React.CSSProperties = {
-    backgroundColor: theme === 'dark' ? 'rgba(14, 16, 22, 0.94)' : 'rgba(255, 255, 255, 0.96)',
-    border: '1px solid var(--border-strong)',
-    borderRadius: '14px',
-    color: 'var(--text-primary)',
-    fontSize: '12px',
-    boxShadow: 'var(--shadow-card)',
-  };
+  const gridColor = theme === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)';
+  const tickColor = 'var(--text-tertiary)';
+  const axisTick = { fill: tickColor, fontSize: 11 };
 
   const chartData = useMemo<TrendPoint[]>(() => {
     const dates = getRecentDateRange(range, new Date());
@@ -144,6 +238,7 @@ export function TrendsClient({ initialData }: { initialData: FitnessDataset }) {
 
   const nameA = dataset.profiles.a.display_name;
   const nameB = dataset.profiles.b.display_name;
+  const names = { pointsA: nameA, pointsB: nameB, weightA: nameA, weightB: nameB, workoutA: nameA, workoutB: nameB, stepsA: nameA, stepsB: nameB, sleepA: nameA, sleepB: nameB, waterA: nameA, waterB: nameB };
 
   const hasPoints = chartData.some((d) => d.pointsA > 0 || d.pointsB > 0);
   const hasWeight = chartData.some((d) => d.weightA !== null || d.weightB !== null);
@@ -152,30 +247,17 @@ export function TrendsClient({ initialData }: { initialData: FitnessDataset }) {
   const hasSleep = chartData.some((d) => d.sleepA !== null || d.sleepB !== null);
   const hasWater = chartData.some((d) => d.waterA > 0 || d.waterB > 0);
 
-  return (
-    <div className="space-y-5">
-      <section className="glass-card flex flex-wrap items-center justify-between gap-3 rounded-3xl p-5">
-        <div className="flex items-center gap-3">
-          <span
-            className="flex h-10 w-10 items-center justify-center rounded-2xl"
-            style={{ background: 'var(--accent-b-soft)', color: 'var(--accent-b-text)' }}
-          >
-            <BarChart3 className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <div>
-            <h1 className="text-xl font-bold text-[var(--text-primary)]">
-              Performance Trends
-            </h1>
-            <p className="text-xs text-[var(--text-secondary)]">
-              Head-to-head trajectories in Asia/Karachi calendar days
-            </p>
-          </div>
-        </div>
+  const areaMargin = { top: 8, right: 8, left: -12, bottom: 0 };
+  const barMargin = { top: 8, right: 8, left: -12, bottom: 0 };
 
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-end">
         <div
           role="group"
           aria-label="Trend time window"
-          className="glass-subtle inline-flex rounded-2xl p-1"
+          className="inline-flex rounded-[var(--radius-button)] p-1"
+          style={{ background: 'var(--bg-fill)' }}
         >
           {([7, 30, 90] as const).map((days) => {
             const active = range === days;
@@ -185,197 +267,96 @@ export function TrendsClient({ initialData }: { initialData: FitnessDataset }) {
                 type="button"
                 onClick={() => setRange(days)}
                 aria-pressed={active}
-                className={`min-h-[40px] rounded-xl px-4 py-1.5 text-xs font-bold transition ${
-                  active
-                    ? 'bg-[var(--bg-elevated-strong)] text-[var(--text-primary)] shadow-sm ring-1 ring-[var(--border-strong)]'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
+                className="min-h-[32px] rounded-[10px] px-3.5 py-1 text-[13px] font-semibold transition"
+                style={{
+                  background: active ? 'var(--bg-card)' : 'transparent',
+                  color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
+                  boxShadow: active ? 'var(--shadow-card)' : 'none',
+                }}
               >
                 {days}D
               </button>
             );
           })}
         </div>
-      </section>
+      </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        {/* 1. Daily Points */}
-        <ChartCard
-          title="Daily Points"
-          subtitle="Total score earned per day (max 29)"
-          hasData={hasPoints}
-        >
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <ChartCard title="Daily points" subtitle="Total score per day (max 29)" hasData={hasPoints} legendA={nameA} legendB={nameB}>
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-            <LineChart data={chartData} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
-              <CartesianGrid stroke={gridColor} strokeDasharray="3 3" />
-              <XAxis dataKey="label" tick={{ fill: tickColor, fontSize: 11 }} minTickGap={16} />
-              <YAxis domain={[0, 29]} tick={{ fill: tickColor, fontSize: 11 }} />
-              <Tooltip contentStyle={tooltipStyle} />
-              <Legend wrapperStyle={{ fontSize: '12px' }} />
-              <Line
-                type="monotone"
-                dataKey="pointsA"
-                name={nameA}
-                stroke={colorA}
-                strokeWidth={2.5}
-                dot={range <= 30 ? { r: 2.5 } : false}
-              />
-              <Line
-                type="monotone"
-                dataKey="pointsB"
-                name={nameB}
-                stroke={colorB}
-                strokeWidth={2.5}
-                dot={range <= 30 ? { r: 2.5 } : false}
-              />
-            </LineChart>
+            <AreaChart data={chartData} margin={areaMargin}>
+              <CartesianGrid stroke={gridColor} strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="label" tick={axisTick} minTickGap={16} tickLine={false} axisLine={false} />
+              <YAxis domain={[0, 29]} tick={axisTick} tickLine={false} axisLine={false} width={36} />
+              <Tooltip content={<ChartTooltip names={names} />} cursor={{ stroke: 'var(--separator)' }} />
+              <AreaSeries dataKey="pointsA" name={nameA} color={COLOR_A} showDot={range <= 30} />
+              <AreaSeries dataKey="pointsB" name={nameB} color={COLOR_B} showDot={range <= 30} />
+            </AreaChart>
           </ResponsiveContainer>
         </ChartCard>
 
-        {/* 2. Weight */}
-        <ChartCard
-          title="Body Weight (kg)"
-          subtitle="Connects across weigh-in gaps"
-          hasData={hasWeight}
-        >
+        <ChartCard title="Body weight" subtitle="Connects across weigh-in gaps (kg)" hasData={hasWeight} legendA={nameA} legendB={nameB}>
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-            <LineChart data={chartData} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-              <CartesianGrid stroke={gridColor} strokeDasharray="3 3" />
-              <XAxis dataKey="label" tick={{ fill: tickColor, fontSize: 11 }} minTickGap={16} />
-              <YAxis domain={['auto', 'auto']} tick={{ fill: tickColor, fontSize: 11 }} />
-              <Tooltip contentStyle={tooltipStyle} />
-              <Legend wrapperStyle={{ fontSize: '12px' }} />
-              <Line
-                type="monotone"
-                dataKey="weightA"
-                name={nameA}
-                stroke={colorA}
-                strokeWidth={2.5}
-                connectNulls
-                dot={{ r: 3 }}
-              />
-              <Line
-                type="monotone"
-                dataKey="weightB"
-                name={nameB}
-                stroke={colorB}
-                strokeWidth={2.5}
-                connectNulls
-                dot={{ r: 3 }}
-              />
-            </LineChart>
+            <AreaChart data={chartData} margin={areaMargin}>
+              <CartesianGrid stroke={gridColor} strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="label" tick={axisTick} minTickGap={16} tickLine={false} axisLine={false} />
+              <YAxis domain={['auto', 'auto']} tick={axisTick} tickLine={false} axisLine={false} width={40} />
+              <Tooltip content={<ChartTooltip names={names} unit="kg" />} cursor={{ stroke: 'var(--separator)' }} />
+              <AreaSeries dataKey="weightA" name={nameA} color={COLOR_A} connectNulls showDot />
+              <AreaSeries dataKey="weightB" name={nameB} color={COLOR_B} connectNulls showDot />
+            </AreaChart>
           </ResponsiveContainer>
         </ChartCard>
 
-        {/* 3. Workout Minutes */}
-        <ChartCard
-          title="Workout Minutes"
-          subtitle="Sum of daily workout durations"
-          hasData={hasWorkout}
-        >
+        <ChartCard title="Workout minutes" subtitle="Sum of daily workout durations" hasData={hasWorkout} legendA={nameA} legendB={nameB}>
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-            <BarChart data={chartData} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
-              <CartesianGrid stroke={gridColor} strokeDasharray="3 3" />
-              <XAxis dataKey="label" tick={{ fill: tickColor, fontSize: 11 }} minTickGap={16} />
-              <YAxis tick={{ fill: tickColor, fontSize: 11 }} />
-              <Tooltip contentStyle={tooltipStyle} />
-              <Legend wrapperStyle={{ fontSize: '12px' }} />
-              <Bar dataKey="workoutA" name={nameA} fill={colorA} radius={[4, 4, 0, 0]} />
-              <Bar dataKey="workoutB" name={nameB} fill={colorB} radius={[4, 4, 0, 0]} />
+            <BarChart data={chartData} margin={barMargin} barGap={2}>
+              <CartesianGrid stroke={gridColor} strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="label" tick={axisTick} minTickGap={16} tickLine={false} axisLine={false} />
+              <YAxis tick={axisTick} tickLine={false} axisLine={false} width={32} />
+              <Tooltip content={<ChartTooltip names={names} unit="min" />} cursor={{ fill: 'var(--bg-fill)' }} />
+              <Bar dataKey="workoutA" name={nameA} fill={COLOR_A} fillOpacity={0.85} radius={[5, 5, 2, 2]} maxBarSize={14} />
+              <Bar dataKey="workoutB" name={nameB} fill={COLOR_B} fillOpacity={0.85} radius={[5, 5, 2, 2]} maxBarSize={14} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
 
-        {/* 4. Steps */}
-        <ChartCard
-          title="Daily Steps"
-          subtitle="1 point per 1,000 steps (max 10)"
-          hasData={hasSteps}
-        >
+        <ChartCard title="Daily steps" subtitle="1 point per 1,000 steps (max 10)" hasData={hasSteps} legendA={nameA} legendB={nameB}>
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-            <LineChart data={chartData} margin={{ top: 8, right: 12, left: -4, bottom: 0 }}>
-              <CartesianGrid stroke={gridColor} strokeDasharray="3 3" />
-              <XAxis dataKey="label" tick={{ fill: tickColor, fontSize: 11 }} minTickGap={16} />
-              <YAxis tick={{ fill: tickColor, fontSize: 11 }} />
-              <Tooltip contentStyle={tooltipStyle} />
-              <Legend wrapperStyle={{ fontSize: '12px' }} />
-              <Line
-                type="monotone"
-                dataKey="stepsA"
-                name={nameA}
-                stroke={colorA}
-                strokeWidth={2.5}
-                connectNulls
-                dot={range <= 30 ? { r: 2.5 } : false}
-              />
-              <Line
-                type="monotone"
-                dataKey="stepsB"
-                name={nameB}
-                stroke={colorB}
-                strokeWidth={2.5}
-                connectNulls
-                dot={range <= 30 ? { r: 2.5 } : false}
-              />
-            </LineChart>
+            <AreaChart data={chartData} margin={areaMargin}>
+              <CartesianGrid stroke={gridColor} strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="label" tick={axisTick} minTickGap={16} tickLine={false} axisLine={false} />
+              <YAxis tick={axisTick} tickLine={false} axisLine={false} width={48} tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} />
+              <Tooltip content={<ChartTooltip names={names} />} cursor={{ stroke: 'var(--separator)' }} />
+              <AreaSeries dataKey="stepsA" name={nameA} color={COLOR_A} connectNulls showDot={range <= 30} />
+              <AreaSeries dataKey="stepsB" name={nameB} color={COLOR_B} connectNulls showDot={range <= 30} />
+            </AreaChart>
           </ResponsiveContainer>
         </ChartCard>
 
-        {/* 5. Sleep */}
-        <ChartCard
-          title="Sleep Hours"
-          subtitle="7 – 9h shaded target earns 3 points"
-          hasData={hasSleep}
-        >
+        <ChartCard title="Sleep hours" subtitle="7–9h target earns 3 points" hasData={hasSleep} legendA={nameA} legendB={nameB}>
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-            <LineChart data={chartData} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
-              <CartesianGrid stroke={gridColor} strokeDasharray="3 3" />
-              <ReferenceArea
-                y1={7}
-                y2={9}
-                fill={theme === 'dark' ? 'rgba(255, 159, 10, 0.08)' : 'rgba(255, 159, 10, 0.1)'}
-              />
-              <XAxis dataKey="label" tick={{ fill: tickColor, fontSize: 11 }} minTickGap={16} />
-              <YAxis domain={[0, 12]} tick={{ fill: tickColor, fontSize: 11 }} />
-              <Tooltip contentStyle={tooltipStyle} />
-              <Legend wrapperStyle={{ fontSize: '12px' }} />
-              <Line
-                type="monotone"
-                dataKey="sleepA"
-                name={nameA}
-                stroke={colorA}
-                strokeWidth={2.5}
-                connectNulls
-                dot={{ r: 3 }}
-              />
-              <Line
-                type="monotone"
-                dataKey="sleepB"
-                name={nameB}
-                stroke={colorB}
-                strokeWidth={2.5}
-                connectNulls
-                dot={{ r: 3 }}
-              />
-            </LineChart>
+            <AreaChart data={chartData} margin={areaMargin}>
+              <CartesianGrid stroke={gridColor} strokeDasharray="3 3" vertical={false} />
+              <ReferenceArea y1={7} y2={9} fill={theme === 'dark' ? 'rgba(255,159,10,0.07)' : 'rgba(255,159,10,0.09)'} />
+              <XAxis dataKey="label" tick={axisTick} minTickGap={16} tickLine={false} axisLine={false} />
+              <YAxis domain={[0, 12]} tick={axisTick} tickLine={false} axisLine={false} width={28} />
+              <Tooltip content={<ChartTooltip names={names} unit="h" />} cursor={{ stroke: 'var(--separator)' }} />
+              <AreaSeries dataKey="sleepA" name={nameA} color={COLOR_A} connectNulls showDot />
+              <AreaSeries dataKey="sleepB" name={nameB} color={COLOR_B} connectNulls showDot />
+            </AreaChart>
           </ResponsiveContainer>
         </ChartCard>
 
-        {/* 6. Water */}
-        <ChartCard
-          title="Water Intake (L)"
-          subtitle="1 point per 0.5 L (max 6)"
-          hasData={hasWater}
-        >
+        <ChartCard title="Water intake" subtitle="1 point per 0.5 L (max 6)" hasData={hasWater} legendA={nameA} legendB={nameB}>
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-            <BarChart data={chartData} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
-              <CartesianGrid stroke={gridColor} strokeDasharray="3 3" />
-              <XAxis dataKey="label" tick={{ fill: tickColor, fontSize: 11 }} minTickGap={16} />
-              <YAxis tick={{ fill: tickColor, fontSize: 11 }} />
-              <Tooltip contentStyle={tooltipStyle} />
-              <Legend wrapperStyle={{ fontSize: '12px' }} />
-              <Bar dataKey="waterA" name={nameA} fill={colorA} radius={[4, 4, 0, 0]} />
-              <Bar dataKey="waterB" name={nameB} fill={colorB} radius={[4, 4, 0, 0]} />
+            <BarChart data={chartData} margin={barMargin} barGap={2}>
+              <CartesianGrid stroke={gridColor} strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="label" tick={axisTick} minTickGap={16} tickLine={false} axisLine={false} />
+              <YAxis tick={axisTick} tickLine={false} axisLine={false} width={32} />
+              <Tooltip content={<ChartTooltip names={names} unit="L" />} cursor={{ fill: 'var(--bg-fill)' }} />
+              <Bar dataKey="waterA" name={nameA} fill={COLOR_A} fillOpacity={0.85} radius={[5, 5, 2, 2]} maxBarSize={14} />
+              <Bar dataKey="waterB" name={nameB} fill={COLOR_B} fillOpacity={0.85} radius={[5, 5, 2, 2]} maxBarSize={14} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>

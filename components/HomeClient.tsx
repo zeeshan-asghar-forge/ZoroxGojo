@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { ChevronRight, Dumbbell, Swords, ClipboardList } from 'lucide-react';
+import { ChevronRight, Swords, ClipboardList } from 'lucide-react';
 import { useLiveDataset } from '@/hooks/useLiveDataset';
 import { useChallengesData } from '@/hooks/useChallengesData';
 import { useSession } from './SessionContext';
@@ -13,7 +13,6 @@ import { PlayerAvatar } from './ui/PlayerAvatar';
 import { Button } from './ui/Button';
 import { PinSheet } from './PinSheet';
 import { SettingsSheet } from './sheets/SettingsSheet';
-import { LogWorkoutSheet } from './sheets/LogWorkoutSheet';
 import { LogTodaySheet } from './sheets/LogTodaySheet';
 import { ChallengeBuilderSheet } from './sheets/ChallengeBuilderSheet';
 import { useToast } from './ToastProvider';
@@ -27,7 +26,7 @@ import type { ChallengesDataset } from '@/lib/challenges-data';
 import type { FitnessDataset } from '@/lib/data';
 import type { PersonId } from '@/lib/types';
 
-type SheetKind = 'challenge' | 'workout' | 'today' | null;
+type SheetKind = 'challenge' | 'today' | null;
 
 function timeLeftLabel(deadlineIso: string, now: number): string {
   const ms = new Date(deadlineIso).getTime() - now;
@@ -253,17 +252,24 @@ export function HomeClient({
     return () => clearInterval(t);
   }, []);
 
-  const mySnapshot = me ? dataset.snapshots[me] : null;
-  const todayLog = mySnapshot?.todayLog ?? null;
+  // Responsive placement: mobile = single column in DOM order; tablet =
+  // 2-col grid; desktop = 12-col grid — duel + rings in an 8-col main
+  // column, challenge card and action buttons in a 4-col right rail.
+  const railSpan = 'md:col-span-2 xl:col-start-9 xl:col-span-4';
+  const mainSpan = 'xl:col-span-8';
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5 md:grid md:grid-cols-2 md:gap-5 xl:grid-cols-12 xl:gap-6">
       {/* Header */}
-      <div className="flex items-start justify-between">
+      <div className="order-1 flex items-start justify-between md:col-span-2 xl:col-span-12">
         <div>
           <h1
-            className="text-[34px] font-bold leading-[41px]"
-            style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}
+            className="font-bold leading-[1.15]"
+            style={{
+              color: 'var(--text-primary)',
+              letterSpacing: '-0.02em',
+              fontSize: 'clamp(1.75rem, 1.2rem + 2.4vw, 2.125rem)',
+            }}
           >
             Today
           </h1>
@@ -288,7 +294,7 @@ export function HomeClient({
               setPinOpen(true);
             }}
             className="mt-2 rounded-full px-3.5 py-1.5 text-[14px] font-semibold"
-            style={{ background: 'var(--bg-fill)', color: 'var(--accent-ui)' }}
+            style={{ background: 'var(--bg-fill)', color: 'var(--accent-ui-ink)' }}
           >
             Sign in
           </button>
@@ -300,7 +306,7 @@ export function HomeClient({
         <motion.section
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="rounded-[20px] p-4"
+          className="order-2 rounded-[20px] p-4 md:col-span-2 xl:col-span-12"
           style={{
             background: 'var(--bg-card)',
             border: '0.5px solid var(--separator)',
@@ -341,7 +347,7 @@ export function HomeClient({
 
       {/* Active challenge */}
       {activeChallenge && me && (
-        <Link href={`/challenges/${activeChallenge.id}`} className="block">
+        <Link href={`/challenges/${activeChallenge.id}`} className="order-3 block md:col-start-2 xl:col-start-9 xl:col-span-4">
           <motion.section
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -398,7 +404,7 @@ export function HomeClient({
 
       {/* This week duel */}
       <section
-        className="rounded-[20px] p-4"
+        className={`order-4 rounded-[20px] p-4 md:col-span-1 ${mainSpan}`}
         style={{
           background: 'var(--bg-card)',
           border: '0.5px solid var(--separator)',
@@ -473,7 +479,7 @@ export function HomeClient({
 
       {/* Rings */}
       <section
-        className="grid grid-cols-2 gap-3 rounded-[20px] px-2 py-4"
+        className="order-5 grid grid-cols-2 gap-3 rounded-[20px] px-2 py-4 md:col-span-1 xl:col-span-12"
         style={{
           background: 'var(--bg-card)',
           border: '0.5px solid var(--separator)',
@@ -482,31 +488,25 @@ export function HomeClient({
       >
         <RingSet personId="a" snapshot={dataset.snapshots.a} />
         <RingSet personId="b" snapshot={dataset.snapshots.b} />
+        <div className="col-span-2 mt-1 flex items-center justify-center gap-4">
+          {[
+            { color: '#FF375F', label: 'Workout' },
+            { color: '#30D158', label: 'Steps' },
+            { color: '#64D2FF', label: 'Water' },
+          ].map((l) => (
+            <span key={l.label} className="flex items-center gap-1.5 text-[11px] font-medium" style={{ color: 'var(--text-tertiary)' }}>
+              <span className="h-2 w-2 rounded-full" style={{ background: l.color }} aria-hidden="true" />
+              {l.label}
+            </span>
+          ))}
+        </div>
       </section>
 
-      {/* Legend for rings */}
-      <div className="flex items-center justify-center gap-4 -mt-2">
-        {[
-          { color: '#FF375F', label: 'Workout' },
-          { color: '#30D158', label: 'Steps' },
-          { color: '#64D2FF', label: 'Water' },
-        ].map((l) => (
-          <span key={l.label} className="flex items-center gap-1.5 text-[11px] font-medium" style={{ color: 'var(--text-tertiary)' }}>
-            <span className="h-2 w-2 rounded-full" style={{ background: l.color }} aria-hidden="true" />
-            {l.label}
-          </span>
-        ))}
-      </div>
-
       {/* Actions */}
-      <div className="flex flex-col gap-2.5 pt-1">
+      <div className={`order-6 flex flex-col gap-2.5 pt-1 ${railSpan}`}>
         <Button variant="primary" size="lg" onClick={() => openSheet('challenge')}>
           <Swords className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
           Challenge
-        </Button>
-        <Button variant="tonal" size="lg" onClick={() => openSheet('workout')}>
-          <Dumbbell className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-          Log workout
         </Button>
         <Button variant="tonal" size="lg" onClick={() => openSheet('today')}>
           <ClipboardList className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
@@ -530,18 +530,11 @@ export function HomeClient({
         personId={me}
         profile={me ? profiles[me] : undefined}
       />
-      <LogWorkoutSheet
-        open={sheet === 'workout'}
-        onClose={() => setSheet(null)}
-        onSaved={() => {
-          refetchDataset();
-          router.refresh();
-        }}
-      />
       <LogTodaySheet
         open={sheet === 'today'}
         onClose={() => setSheet(null)}
-        existingLog={todayLog}
+        personId={me ?? 'a'}
+        dataset={dataset}
         onSaved={() => {
           refetchDataset();
           router.refresh();

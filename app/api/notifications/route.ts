@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionPersonId } from '@/lib/auth';
 import { getAdminSupabaseClient } from '@/lib/supabase/admin';
+import { getFixtureData, isFixtureMode } from '@/lib/fixtures';
 import { jsonError } from '@/lib/validation';
 
 export async function GET(req: NextRequest) {
@@ -12,6 +13,13 @@ export async function GET(req: NextRequest) {
 
     const url = new URL(req.url);
     const unreadOnly = url.searchParams.get('unread') === '1';
+
+    if (isFixtureMode()) {
+      const fx = getFixtureData();
+      const list = fx.notifications.filter((n) => n.person_id === personId);
+      const filtered = unreadOnly ? list.filter((n) => !n.read_at) : list;
+      return NextResponse.json({ notifications: filtered });
+    }
 
     const supabase = getAdminSupabaseClient();
     let query = supabase

@@ -58,7 +58,7 @@ function PersonHeatmap({
   } | null>(null);
 
   const isA = personId === 'a';
-  const baseColor = isA ? '163, 230, 53' : '167, 139, 250';
+  const baseColor = isA ? '255, 159, 10' : '10, 132, 255';
   const accentText = isA ? 'var(--accent-a-text)' : 'var(--accent-b-text)';
 
   const weeks = useMemo(() => {
@@ -123,7 +123,7 @@ function PersonHeatmap({
   const dayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
   return (
-    <section className="glass-card rounded-3xl p-5">
+    <section className="glass-card rounded-[20px] p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span
@@ -415,7 +415,7 @@ export function HistoryClient({ initialData }: { initialData: FitnessDataset }) 
       </div>
 
       {/* Filters & Table */}
-      <section className="glass-card rounded-3xl p-5 sm:p-6">
+      <section className="glass-card rounded-[20px] p-5 sm:p-6">
         <div className="flex items-center gap-2">
           <Filter className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
           <h2 id="history-table-heading" className="text-base font-bold text-[var(--text-primary)]">

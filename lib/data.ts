@@ -10,6 +10,7 @@ import {
   hasDailyLogMetrics,
 } from './scoring';
 import { getPublicServerSupabaseClient } from './supabase/server-public';
+import { getFixtureData, isFixtureMode } from './fixtures';
 import type {
   ChallengeWinRecord,
   DailyLog,
@@ -326,6 +327,11 @@ export function buildFitnessDataset(
 }
 
 export async function fetchPublicFitnessDataset(): Promise<FitnessDataset> {
+  if (isFixtureMode()) {
+    const fx = getFixtureData();
+    return buildFitnessDataset(fx.profiles, fx.logs, fx.workouts, new Date(), fx.challengeWins);
+  }
+
   const supabase = getPublicServerSupabaseClient();
 
   const [profilesRes, logsRes, workoutsRes, winsRes] = await Promise.all([

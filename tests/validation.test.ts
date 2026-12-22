@@ -114,4 +114,25 @@ describe('Write rules and Zod validation', () => {
     expect(profileGoalsSchema.safeParse({}).success).toBe(false);
     expect(profileGoalsSchema.safeParse({ goal_steps: 12000 }).success).toBe(true);
   });
+
+  it('accepts an optional notify flag on workout creation', () => {
+    const base = {
+      logDate: '2026-12-16',
+      type: 'Gym',
+      duration_min: 30,
+      intensity: 3,
+    };
+    const silent = workoutCreateSchema.safeParse({ ...base, notify: false });
+    expect(silent.success).toBe(true);
+    if (silent.success) expect(silent.data.notify).toBe(false);
+
+    const loud = workoutCreateSchema.safeParse({ ...base, notify: true });
+    expect(loud.success).toBe(true);
+
+    const absent = workoutCreateSchema.safeParse(base);
+    expect(absent.success).toBe(true);
+    if (absent.success) expect(absent.data.notify).toBeUndefined();
+
+    expect(workoutCreateSchema.safeParse({ ...base, notify: 'yes' }).success).toBe(false);
+  });
 });

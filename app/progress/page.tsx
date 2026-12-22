@@ -2,7 +2,6 @@ import { Suspense } from 'react';
 import { connection } from 'next/server';
 import type { Metadata } from 'next';
 import { ProgressClient } from '@/components/ProgressClient';
-import { getSessionPersonId } from '@/lib/auth';
 import { fetchPublicFitnessDataset } from '@/lib/data';
 import Loading from '../loading';
 
@@ -22,15 +21,11 @@ async function ProgressContent({
   const initialTab: Tab =
     tab === 'calendar' || tab === 'entries' ? tab : 'trends';
 
-  const [dataset, sessionPersonId] = await Promise.all([
-    fetchPublicFitnessDataset(),
-    getSessionPersonId(),
-  ]);
+  const dataset = await fetchPublicFitnessDataset();
 
   return (
     <ProgressClient
       initialData={dataset}
-      initialSessionPersonId={sessionPersonId}
       initialTab={initialTab}
     />
   );

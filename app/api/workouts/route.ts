@@ -64,29 +64,32 @@ export async function POST(req: NextRequest) {
     }
 
     // Notify the other player about the workout (respecting their preference).
+    // Callers can pass notify:false to batch multiple workouts into one push.
     try {
-      const opponentId = otherPerson(personId as PersonId);
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('id, display_name, notify_activity')
-        .in('id', [personId, opponentId]);
-      const rows = (profiles ?? []) as {
-        id: string;
-        display_name: string;
-        notify_activity: boolean;
-      }[];
-      const opponent = rows.find((p) => p.id === opponentId);
-      const me = rows.find((p) => p.id === personId);
+      if (parsed.data.notify !== false) {
+        const opponentId = otherPerson(personId as PersonId);
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('id, display_name, notify_activity')
+          .in('id', [personId, opponentId]);
+        const rows = (profiles ?? []) as {
+          id: string;
+          display_name: string;
+          notify_activity: boolean;
+        }[];
+        const opponent = rows.find((p) => p.id === opponentId);
+        const me = rows.find((p) => p.id === personId);
 
-      if (opponent?.notify_activity !== false) {
-        await notifyPerson(supabase, {
-          personId: opponentId,
-          fromPersonId: personId as PersonId,
-          type: 'friend_logged',
-          title: `${me?.display_name ?? 'Your friend'} logged a workout`,
-          body: `${parsed.data.duration_min} min ${parsed.data.type}`,
-          url: '/progress',
-        });
+        if (opponent?.notify_activity !== false) {
+          await notifyPerson(supabase, {
+            personId: opponentId,
+            fromPersonId: personId as PersonId,
+            type: 'friend_logged',
+            title: `${me?.display_name ?? 'Your friend'} logged a workout`,
+            body: `${parsed.data.duration_min} min ${parsed.data.type}`,
+            url: '/progress',
+          });
+        }
       }
     } catch {
       // Notification failures must never fail the workout save.

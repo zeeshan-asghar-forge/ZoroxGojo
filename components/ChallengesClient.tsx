@@ -4,7 +4,8 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { ChevronRight, Plus, Swords } from 'lucide-react';
+import { ChevronRight, Plus } from 'lucide-react';
+import { EmptyState } from './ui/EmptyState';
 import { useChallengesData } from '@/hooks/useChallengesData';
 import { useSession } from './SessionContext';
 import { SegmentedControl } from './ui/SegmentedControl';
@@ -15,6 +16,7 @@ import { ChallengeBuilderSheet } from './sheets/ChallengeBuilderSheet';
 import type { ChallengesDataset } from '@/lib/challenges-data';
 import type { FitnessDataset } from '@/lib/data';
 import type { Challenge, PersonId } from '@/lib/types';
+import { playerTextColor } from '@/lib/player-colors';
 
 type Tab = 'active' | 'inbox' | 'history';
 
@@ -82,9 +84,9 @@ function ChallengeRow({
               background: 'var(--bg-fill)',
               color:
                 challenge.status === 'active'
-                  ? 'var(--accent-ui)'
+                  ? 'var(--accent-ui-ink)'
                   : challenge.status === 'completed' && challenge.winner_id === me
-                    ? '#30D158'
+                    ? 'var(--success-text)'
                     : 'var(--text-secondary)',
             }}
           >
@@ -151,8 +153,8 @@ export function ChallengesClient({
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <h1
-          className="text-[34px] font-bold leading-[41px]"
-          style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}
+          className="font-bold leading-[1.15]"
+          style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em', fontSize: 'clamp(1.75rem, 1.2rem + 2.4vw, 2.125rem)' }}
         >
           Challenges
         </h1>
@@ -173,11 +175,11 @@ export function ChallengesClient({
           }}
         >
           <div className="flex items-center justify-between text-[14px] font-semibold">
-            <span style={{ color: profiles.a.color }}>{profiles.a.display_name}</span>
+            <span style={{ color: playerTextColor('a') }}>{profiles.a.display_name}</span>
             <span className="text-[12px] font-medium" style={{ color: 'var(--text-tertiary)' }}>
               Head to head
             </span>
-            <span style={{ color: profiles.b.color }}>{profiles.b.display_name}</span>
+            <span style={{ color: playerTextColor('b') }}>{profiles.b.display_name}</span>
           </div>
           <div className="mt-1 flex items-center justify-between text-[15px] tabular-nums" style={{ color: 'var(--text-primary)' }}>
             <span>{h2h.a.wins}W · {h2h.a.draws}D · {h2h.a.losses}L</span>
@@ -200,24 +202,30 @@ export function ChallengesClient({
 
       <div className="flex flex-col gap-2">
         {current.length === 0 && (
-          <div
-            className="flex flex-col items-center gap-2 rounded-[20px] px-6 py-10 text-center"
-            style={{ background: 'var(--bg-card)', border: '0.5px solid var(--separator)' }}
-          >
-            <Swords className="h-8 w-8" style={{ color: 'var(--text-tertiary)' }} strokeWidth={1.25} aria-hidden="true" />
-            <p className="text-[15px]" style={{ color: 'var(--text-secondary)' }}>
-              {tab === 'active'
-                ? 'No active challenges.'
+          <EmptyState
+            kind="challenges"
+            title={
+              tab === 'active'
+                ? 'No active challenges'
                 : tab === 'inbox'
-                  ? 'No pending challenges.'
-                  : 'No finished challenges yet.'}
-            </p>
-            {tab !== 'history' && (
-              <Button variant="tonal" onClick={openBuilder} className="!w-auto px-5">
-                New challenge
-              </Button>
-            )}
-          </div>
+                  ? 'No pending challenges'
+                  : 'No finished challenges yet'
+            }
+            body={
+              tab === 'active'
+                ? 'Challenge your friend to a workout race.'
+                : tab === 'inbox'
+                  ? 'New challenges from your friend show up here.'
+                  : 'Completed, declined, and expired challenges are kept here.'
+            }
+            action={
+              tab !== 'history' ? (
+                <Button variant="tonal" onClick={openBuilder} className="!w-auto px-5">
+                  New challenge
+                </Button>
+              ) : undefined
+            }
+          />
         )}
         {current.map((c, i) =>
           challenges ? (
